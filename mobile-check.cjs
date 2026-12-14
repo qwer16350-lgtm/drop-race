@@ -25,6 +25,19 @@ const url=process.argv[2]||require('url').pathToFileURL(__dirname+'/DropRace.htm
      if(!inside(r)||r.height<23||!el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))return el.id+' '+JSON.stringify(r)
     }
    })
+   if(step.startsWith('play')){
+    const single=await p.evaluate(()=>{
+     const label=nameText
+     let drawn=0
+     try{
+      nameText=(text,...args)=>{if(text==='격추')drawn++;label(text,...args)}
+      render(17)
+     }finally{nameText=label}
+     const below=readout.offsetHeight>0&&records.some(row=>!row.hidden)
+     return compactView.matches?below&&drawn===0:!below&&drawn>0
+    })
+    if(!single)errors.push([w,h,'duplicate or missing feed'])
+   }
    if(shot)await p.screenshot({path:'sample-mobile-'+step+'.png',scale:'css'})
    if(issue)errors.push([w,h,step,issue])
   }

@@ -284,7 +284,7 @@ function composition(pack,t,cam,blasts=[]){
  if(dense)return rosterRails(visible,hoverPoint&&visible.find(a=>Math.hypot(a.x-hoverPoint.x,a.y-hoverPoint.y)<max(6,30*a.s)),lock)
  const occupied=blasts.filter(p=>p.age<.23&&p.y>34&&p.y<337&&p.x>0&&p.x<640)
   .map(p=>({x:p.x,y:p.y-10,w:min(108,34+p.s*80),h:min(96,42+p.s*68)}))
- if(breakTime(race.length-1,race.length)<=t)occupied.push({x:570,y:101,w:128,h:80})
+ if(!compactView.matches&&breakTime(race.length-1,race.length)<=t)occupied.push({x:570,y:101,w:128,h:80})
  const chosen=[]
  const slot=exposure.find(b=>t>=b.at&&t<b.at+3.2)
  if(!all&&!slot){placements.clear();return []}
