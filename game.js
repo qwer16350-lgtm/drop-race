@@ -33,6 +33,7 @@ start.onclick=()=>{
  planLaunch()
  planFlight()
  planRadio()
+ lastReport=""
  pendingFlight=upcomingCells();preparedThrough=0
  startMix()
  startAt=performance.now();last=-1
@@ -81,6 +82,7 @@ function logo(word,y,index){
 }
 const field=Array.from({length:67},(_,i)=>({x:rand(),y:rand(),s:rand(),i})).sort((a,b)=>a.s-b.s)
 function title(t){
+ beginWorld()
  const drift=calm.matches?0:sin(t*.095)
  c.save()
  c.imageSmoothingEnabled=true
@@ -154,6 +156,7 @@ function planLaunch(){
  launchOrder=order.map((pod,i)=>({pod,lane:lanes[i],pass:i-distant}))
 }
 function intro(t){
+ beginWorld()
  let z=smooth(t/10),x=480+142*z,y=222+171*z,r=132+400*z
  orbit(t,x,y,r)
  for(const {pod:a,lane,pass} of launchOrder){
@@ -174,10 +177,12 @@ function intro(t){
  }
  gradeScene()
  box(0,0,640,28,'#03050c');box(0,332,640,28,'#03050c')
+ mobileReport(t,race.length)
  openingRadio(t)
  c.globalAlpha=smooth((t-8.5)/1.5);box(0,0,640,360,ivory);c.globalAlpha=1}
 let frameCamera
 function descent(t){
+ beginWorld()
  let cam=camera(t)
  frameCamera=cam
  const focus=focalPlane(t,cam)
@@ -199,7 +204,7 @@ function descent(t){
  const blur=backgroundRadius(t,cam)
  const main=c
  // Only route the background to the native pixel grid if the subject will be drawn.
- if(blur>=1.05&&pack.some(a=>a.id===cam.subject)){
+ if(!c.gl&&blur>=1.05&&pack.some(a=>a.id===cam.subject)){
   const m=main.getTransform()
   c=defocused
   c.save()
@@ -325,11 +330,12 @@ function* upcomingCells(){
    const d=damageAt(a,t),angle=p.bank+d*sin(t*36)*.24
    const index=(d>.69?10:d>.22?5:0)+2+Math.round(max(-2,min(2,angle*13)))
    const streak=s*72>=12&&!calm.matches
-   const key=a.color*32+index*2+Number(streak)
+   const key=(gpu?0:a.color)*32+index*2+Number(streak)
    if(seen.has(key))continue
    seen.add(key)
-   const cel=angles[a.color][index]
-   if(streak)streakPlate(cel)
+   const cel=angles[gpu?0:a.color][index]
+   if(gpu)gpu.cell(cel)
+   if(streak){const plate=streakPlate(cel);if(gpu)gpu.cell(plate)}
    yield t
   }
  }

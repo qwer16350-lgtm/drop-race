@@ -35,11 +35,63 @@ textarea{width:100%;flex:1;min-height:0;resize:none;line-height:1.65;font-family
 #sound svg{width:2.1cqw;fill:currentColor}
 #sound[aria-pressed=false] .waves,#sound[aria-pressed=true] .mute{display:none}
 #nameMode{position:absolute;left:16.40625%;top:1.94444%;height:5.55556%;width:12.8125%;opacity:0}
+
+canvas{display:block}
+button{touch-action:manipulation}
+@media (pointer:coarse),(max-width:900px){
+ body{height:auto;min-height:100dvh}
+ main{width:min(100%,177.77777dvh)}
+ #config{inset:3% 16%;gap:8px;padding:12px;font-size:17px}
+ #config footer{gap:8px}
+ #config button,#count,#names{font-size:16px}
+ #config button{height:40px}
+ #names{padding:8px;overscroll-behavior:contain}
+ #sound{width:max(5cqw,32px);height:max(4cqw,30px)}
+ #sound svg{width:max(2.5cqw,17px)}
+ #nameMode{min-height:30px}
+ #again,#exportShot{font-size:max(1.72cqw,13px);height:max(4.8cqw,32px)}
+ #edit{font-size:max(1.85cqw,13px);height:max(5cqw,29px)}
+ #start{font-size:max(2.12cqw,14px);height:max(5.9cqw,31px)}
+ #edit small{font-size:max(1.48cqw,12px)}
+}
+@media (orientation:portrait) and (max-width:1024px),(max-width:540px){
+ main{width:100%;aspect-ratio:auto;display:grid;grid-template-columns:1fr 1fr 48px;gap:10px;overflow:visible;padding:0 12px}
+ canvas{grid-column:1/-1;width:calc(100% + 24px);height:auto;margin:0 -12px;aspect-ratio:16/9}
+ #menu{position:static;grid-column:1/3;display:flex;gap:8px;width:auto}
+ #menu button,#again,#exportShot,#nameMode,#sound,#menu[hidden]~#sound{position:static;opacity:1;min-width:0;width:auto;height:46px;font-size:clamp(13px,3.6vw,18px);flex:1;padding:0 4px;letter-spacing:0}
+ #start:after{display:none}
+ #sound{grid-column:3;grid-row:2}
+ #sound svg{width:21px}
+ #nameMode{grid-row:2;grid-column:1/3}
+ #again{grid-column:1;grid-row:2}
+ #exportShot{grid-column:2;grid-row:2}
+ #config{position:absolute;inset:0;z-index:3;font-size:17px;padding:14px;gap:12px}
+ main:has(#config:not([hidden])){height:min(620px,92dvh);width:94%;display:block;padding:0}
+ main:has(#config:not([hidden])) canvas{visibility:hidden;width:100%;margin:0}
+ main:has(#config:not([hidden])) #sound{display:none}
+ #config button{height:44px}
+}
+@media (max-height:310px) and (orientation:landscape){
+ #config{inset:1% 6%;gap:4px;padding:6px}
+ #config button{height:30px}
+}
+
+#readout{display:none}
+@media (orientation:portrait) and (max-width:1024px) and (min-height:520px){
+ #menu[hidden]~#config[hidden]~#readout{display:block;grid-column:1/-1;grid-row:3;min-width:0;height:194px;background:linear-gradient(#0e1828,#070e19);border-top:2px solid #8d7653;padding:6px 14px 8px;color:#ebeff4;font:14px vox}
+ #readout header,#readout div{height:29px;display:flex;align-items:center;gap:15px}
+ #readout header{font:15px g;color:#ffce76;justify-content:space-between;height:34px;margin-bottom:3px}
+ #readout header span{color:#9ab9ce;font:14px arcade,g}
+ #readout div{border-top:1px solid #203247}
+ #readout b{color:#ff9680;font:13px g;min-width:38px}
+ #readout.winners b{color:#ffc356}
+ #readout div span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
 </style>
 <main><canvas id="scene" width="1280" height="720"></canvas>
 <div id="menu"><button id="start" class="primary"><span>시연 시작</span></button><button id="edit">명단 입력<small></small></button></div>
 <section hidden id="config"><header>강하 명단 <span id="count"></span></header><textarea id="names" aria-label="참가자 명단"></textarea>
 <footer><button id="cancel">취소</button><button class="primary" id="save">명단 적용</button></footer></section>
 <button id="exportShot" hidden>&#44208;&#44284; &#51200;&#51109;</button><button id="again" hidden class="primary">다시 추첨하기</button><button id="sound" aria-label="소리" aria-pressed="true"><svg viewBox="0 0 20 16" aria-hidden="true"><path d="M1 5h4V3h2V1h3v14H7v-2H5v-2H1z"/><path class="waves" d="M12 5h2v6h-2zM15 2h2v2h-2zM17 4h2v8h-2zM15 12h2v2h-2z"/><path class="mute" d="M12 5h2v2h-2zM14 7h2v2h-2zM16 9h2v2h-2zM16 5h2v2h-2zM12 9h2v2h-2z"/></svg></button>
-<button hidden id="nameMode" title="이름 표시 전환 (N)">이름 · 자동</button></main><script src="art.js"></script><script src="sounds.js"></script><script src="sprites.js"></script><script src="breakup.js"></script><script src="broadcast.js"></script><script src="threats.js"></script><script src="director.js"></script><script src="inferno.js"></script><script src="hive.js"></script><script src="weather.js"></script><script src="console.js"></script><script src="hud.js"></script><script src="music.js"></script><script src="lighting.js"></script><script src="game.js"></script><script src="deck.js"></script><script src="finish.js"></script></html>
+<button hidden id="nameMode" title="이름 표시 전환 (N)">이름 · 자동</button><aside id="readout"><header></header><div><b></b><span></span></div><div><b></b><span></span></div><div><b></b><span></span></div><div><b></b><span></span></div><div><b></b><span></span></div></aside></main><script src="art.js"></script><script src="sounds.js"></script><script src="sprites.js"></script><script src="breakup.js"></script><script src="broadcast.js"></script><script src="threats.js"></script><script src="director.js"></script><script src="inferno.js"></script><script src="hive.js"></script><script src="weather.js"></script><script src="console.js"></script><script src="hud.js"></script><script src="music.js"></script><script src="lighting.js"></script><script src="game.js"></script><script src="deck.js"></script><script src="renderer.js"></script><script src="finish.js"></script></html>
 

@@ -104,7 +104,7 @@ function camera(t){
 const lens=layer(scene.width,scene.height)
 function syncResolution(){
  const density=scene.getBoundingClientRect().width*devicePixelRatio/640
- const target=max(2,min(4,Math.ceil(density-.001)))
+ const target=max(2,min(matchMedia('(pointer:coarse)').matches?2:4,Math.ceil(density-.001)))
  if(target===renderScale)return
  renderScale=target
  scene.width=lens.canvas.width=640*target
@@ -117,6 +117,7 @@ window.addEventListener('resize',syncResolution)
 const defocused=layer(640,360),softBackground=layer(640,360)
 function soften(radius){
  if(radius<.12||calm.matches)return
+ if(c.gl)return c.blur(radius)
  c.save()
  c.resetTransform()
  if(radius<1.05){
@@ -158,6 +159,7 @@ function subjectRadius(t,cam,focus){
 const focalBuffer=layer(scene.width,scene.height)
 function subjectPass(radius,pod,draw){
  if(radius<.12){draw();return}
+ if(c.gl){c.target(1);draw();c.blur(radius,true);return}
  // Restrict both focus taps to a padded region including engine plume and sparks.
  const {x,y,s}=pod,d=renderScale
  const margin=34+s*132

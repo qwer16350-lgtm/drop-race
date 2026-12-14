@@ -8,7 +8,7 @@ function rand(){seed=seed*16807%2147483647;return seed/2147483647}
 function layer(w,h){let el=document.createElement('canvas');el.width=w;el.height=h;return el.getContext('2d')}
 function box(x,y,w,h,col,b=c){b.fillStyle=col;b.fillRect(Math.round(x),Math.round(y),w,h)}
 function poly(col,pts,b=c){b.fillStyle=col;b.beginPath();for(let i=0;i<pts.length;i+=2)b.lineTo(Math.round(pts[i]),Math.round(pts[i+1]));b.closePath();b.fill()}
-function glow(x,y,r,color,b=c){let g=b.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,color.slice(0,7)+'00');box(x-r,y-r,2*r,2*r,g,b)}
+function glow(x,y,r,color,b=c){if(b.gl)return b.glow(x,y,r,color);let g=b.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,color.slice(0,7)+'00');box(x-r,y-r,2*r,2*r,g,b)}
 const table=Array.from({length:65536},rand)
 function n(x,y){let i=floor(x),j=floor(y),u=smooth(x-i),v=smooth(y-j),k=i+j*256
 return (table[k&65535]*(1-u)+table[k+1&65535]*u)*(1-v)+(table[k+256&65535]*(1-u)+table[k+257&65535]*u)*v}
@@ -116,6 +116,7 @@ function shutter(cel,w,h,dx,dy,stationary=false){
   c.globalAlpha=opacity
   return
  }
+ if(c.gl)return c.shutter(cel,w,h,dx,dy)
  const span=max(w+abs(dx),h+abs(dy))
  const b=span*renderScale<=188?smallShutter:shutterBuffer
  const scale=min(renderScale,508/span)
@@ -158,8 +159,10 @@ function pod(x,y,s,angle,t,i,trail=1,heat=0,damage=0,seed=i,portrait=false,motio
  const alpha=c.globalAlpha
  const dx=motion?.x??0,dy=motion?.y??min(39,h*(portrait?.155:.28))
  const stage=damage>.69?2:damage>.22?1:0
- const cel=h>10?(portrait?fx.hero:angles[i][stage*5+2+Math.round(max(-2,min(2,angle*13)))]):null
+ const cel=h>10?(portrait?fx.hero:angles[c.gl?0:i][stage*5+2+Math.round(max(-2,min(2,angle*13)))]):null
+ if(c.gl&&!portrait)c.livery=i
  if(cel)speedLines(cel,62*s,h,dx,dy)
+ if(c.gl)c.livery=0
  if(h>20)glow(0,-h*.5,h*.7,'#ff541e59')
  if(heat>0){
   const stretch=.53+.34*detail+.42*trail
@@ -194,7 +197,9 @@ function pod(x,y,s,angle,t,i,trail=1,heat=0,damage=0,seed=i,portrait=false,motio
  }
  c.globalAlpha=alpha*near
  if(near>0){
+  if(c.gl&&!portrait)c.livery=i
   shutter(cel,62*s,h,dx,dy,motion===null&&startAt===null)
+  if(c.gl)c.livery=0
   if(h>35&&!portrait){
    c.save();c.scale(s,s)
    const mark=['#caedff','#ffe698','#88fff2','#ffbedc','#fff7b4','#c5e7ff'][i%6]

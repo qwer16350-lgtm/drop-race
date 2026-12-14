@@ -16,3 +16,6 @@ art/comparison.png
 art/raw/
 fx/*.png
 !fx/*-up.png
+
+/compound-drop-race-webgl/
+/qa-before.html

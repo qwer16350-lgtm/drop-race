@@ -239,7 +239,8 @@ function arcStrike(x,y,X,Y,seed,width,age,major){
   state=(Math.imul(state,1664525)+1013904223)|0
   return (state>>>0)/2147483648-1
  }
- const core=new Path2D(),forks=new Path2D(),tips=new Path2D()
+ const Path=c.gl?BoltPath:Path2D
+ const core=new Path(),forks=new Path(),tips=new Path()
  function split(path,a,b,u,v,depth,amp,branch){
   if(!depth){path.lineTo(u,v);return}
   const dx=u-a,dy=v-b,len=Math.hypot(dx,dy)||1,k=noise()*amp

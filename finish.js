@@ -39,7 +39,17 @@ function platoon(x,u,id){
  c.globalAlpha=.86*approach
  shadow(x,252,12+94*approach,3+31*approach)
  c.restore()
- if(u<-.22&&u>-.86)txt('?!',x+8,154,15,warm)
+ if(u<-.22&&u>-.86){
+  if(c.gl){
+   if(!fx.surprised){
+    const mark=layer(96,64)
+    mark.scale(2,2);c=mark
+    txt('?!',24,16,15,warm)
+    fx.surprised=mark.canvas;c=gpu
+   }
+   c.drawImage(fx.surprised,x-16,138,48,32)
+  }else txt('?!',x+8,154,15,warm)
+ }
 }
 function crater(x,u,id){
  c.save()
@@ -188,6 +198,7 @@ function remnants(x,u,id,front){
  })
 }
 function finish(t){
+ beginWorld()
  const ages=dropSites.map((_,i)=>t-82.5-i*.52)
  c.save()
  if(!calm.matches)ages.forEach((u,i)=>{
@@ -276,7 +287,14 @@ function finish(t){
  again.hidden=false;shotButton.hidden=t<91.25}}
 function render(t){const hide=t<10||t>=79;if(nameToggle.hidden!==hide)nameToggle.hidden=hide;if(t<10)intro(t);else if(t<79)descent(t);else finish(t)}
 function frame(now){
+ try{paintFrame(now)}catch(e){
+  if(!gpu)throw e
+  disableGPU(e);paintFrame(now)
+ }
+ requestAnimationFrame(frame)
+}
+function paintFrame(now){
  if(startAt===null)title(now/1000)
  else{let t=max(0,(now-startAt)/1000);render(t);score(t,frameCamera);if(t<79)prepareFlight(t)}
- requestAnimationFrame(frame)}
+}
 Promise.all([assetsReady,...['g','arcade','vox','formal','herald'].map(f=>document.fonts.load('14px '+f,'강하 Drop 123'))]).then(()=>requestAnimationFrame(frame))

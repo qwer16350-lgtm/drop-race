@@ -101,11 +101,13 @@ function rim(cel,x,y,w,h,dx,dy,color,intensity){
  const strength=c.globalAlpha*sat(intensity)
  if(mix<.965){
   c.globalAlpha=strength*(1-mix)
-  c.drawImage(litCell(cel,index%8,color),x,y,w,h)
+  if(c.gl)c.rim(cel,x,y,w,h,index%8,color)
+  else c.drawImage(litCell(cel,index%8,color),x,y,w,h)
  }
  if(mix>.035){
   c.globalAlpha=strength*mix
-  c.drawImage(litCell(cel,(index+1)%8,color),x,y,w,h)
+  if(c.gl)c.rim(cel,x,y,w,h,(index+1)%8,color)
+  else c.drawImage(litCell(cel,(index+1)%8,color),x,y,w,h)
  }
  c.restore()
 }
@@ -192,6 +194,7 @@ function hatchBeam(x,open,u){
 // Full resolution scene pass before instrumentation and captions.
 let vignette
 function gradeScene(close=0){
+ if(c.gl)return c.present(close)
  c.save()
  c.globalCompositeOperation='overlay'
  c.globalAlpha=.095

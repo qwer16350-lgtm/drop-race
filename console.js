@@ -22,6 +22,7 @@ function strip(y,h){
  for(const x of [6,633])for(const yy of [y+6,y+h-7])bolt(x,yy)
 }
 function instruments(t,cam,active){
+ mobileReport(t,active)
  lossFeed(t,active)
  const m=distanceToGround(t)
  const j=t<79?zoneAt(t):t<83.54?5:6
@@ -83,6 +84,7 @@ function intercom(t,label,live){
  box(136,333,1,20,'#526072')
 }
 function podium(t){
+ mobileReport(t,3)
  box(0,0,640,360,'#050b18db')
  for(let i=0;i<15;i++){
   const a=i*.42+t*.045

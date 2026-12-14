@@ -374,3 +374,33 @@ function composition(pack,t,cam,blasts=[]){
  c.restore()
  return chosen
 }
+
+const compactView=matchMedia('(orientation:portrait) and (max-width:1024px) and (min-height:520px)')
+const readout=document.getElementById('readout')
+const statusLine=readout.querySelector('header'),records=[...readout.querySelectorAll('div')]
+let lastReport=''
+function mobileReport(t,active){
+ if(!compactView.matches)return
+ const podium=t>=90
+ let end=active
+ if(!podium&&nameMode!==2){
+  while(end<race.length&&end-active<feedLimit&&t-breakTime(end,race.length)<feedLife)end++
+ }
+ const key=[active,end,podium,nameMode,t<10,t>=79].join('/')
+ if(lastReport===key)return
+ lastReport=key
+ statusLine.textContent=podium?'축하합니다!':t<10?'궤도 강하 개시':t>=79?'최종 착륙':nameMode===2?'강하 현황':'격추 기록'
+ const counter=document.createElement('span')
+ counter.textContent=podium?'TOP 3':'생존 '+active+' / '+race.length
+ statusLine.append(counter)
+ records.forEach((row,i)=>{
+  const id=podium?i:active+i
+  const show=podium?i<3:id<end
+  row.hidden=!show
+  if(!show)return
+  row.firstElementChild.textContent=podium?(i+1)+'등':'격추'
+  row.lastElementChild.textContent=race[id].name
+ })
+ readout.classList.toggle('winners',podium)
+}
+compactView.addEventListener('change',()=>{lastReport=''})
