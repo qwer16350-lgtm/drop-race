@@ -73,6 +73,10 @@ console.log(await p.evaluate(()=>{
  c.fillText=original
  if(!drawn.includes('CAPT.')||!drawn.includes(distanceToGround(12).toLocaleString('en-US'))||!drawn.includes('강'))throw Error('missing telemetry or radio')
  for(const font of ['arcade','g','vox','formal','herald'])if(!document.fonts.check('11px '+font,'ABC강하'))throw Error(font)
+ for(let n=3;n<=200;n++){
+  planOpening(n)
+  if(openingLines.length!==3||!openingLines[1].includes(n+'기')||openingLines.join('').includes('#'))throw Error('radio count '+n)
+ }
  for(let len of [3,4,10,170,200]){
   race=Array.from({length:len},(_,id)=>({...race[id%race.length],id,phase:rand()*6}))
   planLaunch()

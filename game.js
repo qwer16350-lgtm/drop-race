@@ -132,6 +132,7 @@ function title(t){
 }
 let launchOrder=[]
 function planLaunch(){
+ planOpening(race.length)
  // Reserve the original fly-bys from the roster, independently of race rank.
  const order=drawOrder(race)
  const near=min(3,floor(order.length/2))
