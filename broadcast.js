@@ -119,7 +119,7 @@ function soften(radius){
  if(radius<.12||calm.matches)return
  c.save()
  c.resetTransform()
- if(radius<1.35){
+ if(radius<1.05){
   lens.drawImage(scene,0,0)
   c.filter='blur('+(radius*renderScale/2).toFixed(2)+'px)'
   c.drawImage(lens.canvas,0,0)
@@ -169,9 +169,13 @@ function subjectPass(radius,pod,draw){
   focalBuffer.canvas.width=scene.width;focalBuffer.canvas.height=scene.height
  }
  const rect=[l,top,w,h,l,top,w,h]
- lens.drawImage(scene,...rect)
- c.save();c.resetTransform();c.clearRect(l,top,w,h);c.restore()
- draw()
+ const main=c
+ lens.clearRect(l,top,w,h)
+ lens.save()
+ lens.setTransform(main.getTransform())
+ lens.imageSmoothingEnabled=main.imageSmoothingEnabled
+ c=lens
+ try{draw()}finally{c=main;lens.restore()}
  focalBuffer.clearRect(l,top,w,h)
  focalBuffer.save()
  focalBuffer.globalCompositeOperation='lighter'
@@ -180,11 +184,10 @@ function subjectPass(radius,pod,draw){
   if(weight<.001)continue
   focalBuffer.globalAlpha=weight
   focalBuffer.filter=px?'blur('+px+'px)':'none'
-  focalBuffer.drawImage(scene,...rect)
+  focalBuffer.drawImage(lens.canvas,...rect)
  }
  focalBuffer.restore()
  c.save();c.resetTransform()
- c.drawImage(lens.canvas,...rect)
  c.drawImage(focalBuffer.canvas,...rect)
  c.restore()
 }

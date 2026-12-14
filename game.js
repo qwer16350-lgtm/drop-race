@@ -14,7 +14,14 @@ function drawOrder(list){
  let j=v[0]%i;[a[j],a[i-1]]=[a[i-1],a[j]]}
  return a
 }
-sound.onclick=()=>{on=!on;sound.setAttribute('aria-pressed',String(on));if(audio)on?audio.resume():audio.suspend()}
+sound.onclick=()=>{
+ on=!on
+ sound.setAttribute('aria-pressed',String(on))
+ if(!audio)return
+ if(!on){audio.suspend();return}
+ audio.resume()
+ if(mix&&startAt!==null)cueMusic((performance.now()-startAt)/1000)
+}
 start.onclick=()=>{
  if(!audio&&window.AudioContext)audio=new AudioContext()
  if(!on&&audio)audio.suspend()
@@ -26,6 +33,7 @@ start.onclick=()=>{
  planLaunch()
  planFlight()
  planRadio()
+ pendingFlight=upcomingCells();preparedThrough=0
  startMix()
  startAt=performance.now();last=-1
 }
@@ -191,7 +199,7 @@ function descent(t){
  const blur=backgroundRadius(t,cam)
  const main=c
  // Only route the background to the native pixel grid if the subject will be drawn.
- if(blur>=1.35&&pack.some(a=>a.id===cam.subject)){
+ if(blur>=1.05&&pack.some(a=>a.id===cam.subject)){
   const m=main.getTransform()
   c=defocused
   c.save()
@@ -302,3 +310,37 @@ function descent(t){
  radio(t)
  if(t<11){c.globalAlpha=11-t;box(0,0,640,360,ivory);c.globalAlpha=1}}
 
+// Spread lazy sprite tinting and trail generation across the approach to
+// each cut. Only prepare cells that enter the shot in the planned flight.
+function* upcomingCells(){
+ const seen=new Set()
+ for(let frame=80;frame<632;frame++){
+  const t=frame/8,cam=camera(t),s=cam.zoom
+  if(s*72<=10)continue
+  yield t
+  for(const a of race){
+   if(breakTime(a.id,race.length)<=t)break
+   const p=position(a,t,cam)
+   if(abs(p.x-320)>=325+50*s||p.y<=24-50*s||p.y>=365+215*s)continue
+   const d=damageAt(a,t),angle=p.bank+d*sin(t*36)*.24
+   const index=(d>.69?10:d>.22?5:0)+2+Math.round(max(-2,min(2,angle*13)))
+   const streak=s*72>=12&&!calm.matches
+   const key=a.color*32+index*2+Number(streak)
+   if(seen.has(key))continue
+   seen.add(key)
+   const cel=angles[a.color][index]
+   if(streak)streakPlate(cel)
+   yield t
+  }
+ }
+}
+let pendingFlight,preparedThrough
+function prepareFlight(t){
+ if(!pendingFlight||preparedThrough>t+10)return
+ const deadline=performance.now()+.85
+ do{
+  const next=pendingFlight.next()
+  if(next.done){pendingFlight=null;return}
+  preparedThrough=next.value
+ }while(preparedThrough<=t+10&&performance.now()<deadline)
+}

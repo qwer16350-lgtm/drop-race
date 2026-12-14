@@ -1,7 +1,27 @@
-// Original D minor march, 120 bpm. One persistent wind loop, short event voices.
-let mix,wind,rumble,noiseSample,horns,strings,spaceIR,room,output,master,noiseOffset=0
+// The Final Battle — skrjablin (CC0), edited to the flight timeline.
+let mix,wind,rumble,spaceIR,room,output,master,track
+function cueMusic(t){
+ track?.stop()
+ track=null
+ const buffer=samples.get('finalBattle')
+ if(!buffer||!mix||t>=Math.min(94,buffer.duration))return
+ const src=audio.createBufferSource(),gain=audio.createGain()
+ src.buffer=buffer
+ src.connect(gain).connect(mix)
+ const now=audio.currentTime
+ // Leave space for the three impacts, then bring up the final chord.
+ const envelope=[[0,.61],[10,.51],[60,.51],[64,.41],[78,.41],[81.9,.23],[85,.23],[89,.56],[94,.56]]
+ gain.gain.setValueAtTime(0,now)
+ const i=envelope.findIndex(([at])=>at>t)
+ const [a,v]=envelope[i-1], [b,w]=envelope[i]
+ gain.gain.linearRampToValueAtTime(v+(w-v)*(t-a)/(b-a),now+Math.min(.06,b-t))
+ for(const [at,level] of envelope.slice(i))gain.gain.linearRampToValueAtTime(level,now+at-t)
+ src.start(now,t)
+ track=src
+}
 function stopMix(){
  if(!mix)return
+ track?.stop();track=null
  wind.src.stop();rumble.src.stop()
  master.disconnect();room.disconnect();mix.disconnect();mix=null
 }
@@ -34,14 +54,6 @@ function startMix(){
  room=audio.createConvolver();room.buffer=spaceIR
  const wet=audio.createGain();wet.gain.value=.17
  room.connect(wet).connect(mix)
- if(!noiseSample){
-  noiseSample=audio.createBuffer(1,audio.sampleRate*3,audio.sampleRate)
-  const d=noiseSample.getChannelData(0)
-  for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1
-  const wave=harmonics=>audio.createPeriodicWave(new Float32Array(harmonics.length),Float32Array.from(harmonics))
-  horns=wave([0,1,.62,.44,.17,.21,.09,.07,.02])
-  strings=wave([0,1,.21,.31,.08,.14,.05,.07,.05,.05,.03,.01])
- }
  function bed(key,freq,offset){
   const src=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain()
   src.buffer=samples.get(key)||audio.createBuffer(1,44100,44100);src.loop=true
@@ -51,38 +63,7 @@ function startMix(){
   return {src,gain:gain.gain,freq:filter.frequency}
  }
  wind=bed('wind',940,0);rumble=bed('spaceEngineLow_000',105,1.21)
-}
-function voice(hz,duration,level,timbre='sine',end=hz,attack=.015,pan=0,sweep=false){
- const now=audio.currentTime,g=audio.createGain()
- let src,freq
- if(timbre==='air'){
-  src=audio.createBufferSource();src.buffer=noiseSample
-  const f=audio.createBiquadFilter();f.type='lowpass'
-  src.connect(f).connect(g);freq=f.frequency
- }else{
-  src=audio.createOscillator()
-  if(typeof timbre==='string')src.type=timbre
-  else src.setPeriodicWave(timbre)
-  freq=src.frequency;src.connect(g)
- }
- freq.setValueAtTime(hz,now);freq.exponentialRampToValueAtTime(end,now+duration)
- g.gain.setValueAtTime(.0001,now)
- g.gain.linearRampToValueAtTime(level,now+attack)
- g.gain.exponentialRampToValueAtTime(.0001,now+duration)
- let bus=g
- if(pan){
-  const p=audio.createStereoPanner()
-  p.pan.setValueAtTime(pan,now)
-  if(sweep)p.pan.linearRampToValueAtTime(-pan,now+duration)
-  g.connect(p);bus=p
- }
- bus.connect(mix)
- if(duration>.45||timbre===horns||timbre===strings)bus.connect(room)
- if(timbre==='air'){
-  noiseOffset=(noiseOffset+.3871)%1.2
-  src.start(now,noiseOffset)
- }else src.start(now)
- src.stop(now+duration)
+ if(on)cueMusic(0)
 }
 function score(t,view){
  if(!mix||!on||t-last>.4&&last>=0){last=t;return}
@@ -100,44 +81,11 @@ function score(t,view){
    effect('spaceEngineLarge_000',.097,-.6,1+i*.04,1.2,true)
   }
  }
- if(crossing(79)){
-  voice(112,2.85,.085,strings,104,.42,-.18)
-  voice(165,2.76,.054,horns,156,.44,.20)
- }
  for(const [j,at] of [84.12,84.59,85.06,85.44].entries())if(crossing(at))
   effect('impactMetal_light_00'+j%2,.19/(1+j*.6),.32,1.2-j*.08)
- for(const [j,at] of [90,90.43,90.86].entries())if(crossing(at)){
-  const root=[147,196,294][j]
-  voice(root,.94,.093,horns)
-  voice(root*1.5,1.13,.067,strings)
-  voice(146,.48,.18,'sine',44,.003)
- }
  wind.gain.setTargetAtTime(cam?.21+.12*t/79+.22*cloudRush:t>=79&&t<90?.14:0,now,.14)
  wind.freq.setTargetAtTime(510+t*12+close*650-420*cloudRush+860*smooth((t-19)/8)*(1-smooth((t-35)/6)),now,.12)
  rumble.gain.setTargetAtTime(cam?.056+.085*close:t>=79&&t<90?.024:0,now,.14)
- if(t<79&&floor(t*4)>floor(last*4)){
-  const beat=floor(t*4),bar=floor(beat/16)%8
-  const root=[73.42,73.42,58.27,65.41,73.42,87.31,58.27,55][bar]
-  const third=[0,1,4,5].includes(bar)?1.18921:1.25992
-  if(beat%16===0){
-   voice(root,2.7,.106,strings,root,.21,-.22)
-   voice(root*4.005,2.58,.023,strings,root*4,.38,.47)
-   for(const ratio of [2,third*2,3])voice(root*ratio,2.65,.049,horns,root*ratio,.24,ratio===2?-.36:.28)
-   voice(2700,1.6,.13,'air',180)
-  }
-  if(beat%2===0||t>50){
-   const f=root*[2,3,4,3,2,3,third*2,3][beat%8]
-   voice(f,.47,.048,strings,f,.045,beat%4?.26:-.26)
-  }
-  if(beat%4===0||beat%16===14){
-   voice(128,.52,.24,'sine',35)
-   voice(550,.32,.23,'air',74)
-  }
-  if(t>20&&beat%4===2){
-   const f=root*[4,4.495,6,4*third][floor(beat/4)%4]
-   voice(f,.95,.054,horns,f,.10)
-  }
- }
  for(const cut of cuts)if(crossing(cut.at-.4))
   effect('whoosh',.48,.82,.78,1.1,true)
  if(cam){
@@ -193,10 +141,5 @@ function score(t,view){
  if(crossing(0))effect('thrusterFire_000',.27,0,.94,2.9)
  if(crossing(9.2))effect('thrusterFire_000',.32,0,1.16,1.86)
  if(crossing(90))effect('lowFrequency_explosion_001',.35)
- if(t>=90&&t<92&&floor(t*4)>floor(last*4)){
-  const f=[294,370,440,587,440,587,740,880][floor(t*4)%8]
-  voice(f,.84,.108,horns,f,.015,-.24);voice(f/2,.74,.08,strings,f/2,.015,.24)
-  if(crossing(91.75))for(const ratio of [1,1.5,2,2.52])voice(146.83*ratio,1.95,.063,horns,146.83*ratio,.04,ratio<2?-.4:.4)
- }
  last=t
 }

@@ -190,6 +190,7 @@ function hatchBeam(x,open,u){
 }
 
 // Full resolution scene pass before instrumentation and captions.
+let vignette
 function gradeScene(close=0){
  c.save()
  c.globalCompositeOperation='overlay'
@@ -199,10 +200,15 @@ function gradeScene(close=0){
  c.globalAlpha=.32
  box(0,0,640,360,'#5883a7')
  if(close>0){
-  const edge=c.createRadialGradient(320,180,105,320,180,370)
-  edge.addColorStop(0,'#060b1a00');edge.addColorStop(.58,'#060b1a0b');edge.addColorStop(1,'#060b1a2e')
+  if(!vignette||vignette.canvas.width!==scene.width){
+   vignette=layer(scene.width,scene.height)
+   vignette.scale(renderScale,renderScale)
+   const edge=vignette.createRadialGradient(320,180,105,320,180,370)
+   edge.addColorStop(0,'#060b1a00');edge.addColorStop(.58,'#060b1a0b');edge.addColorStop(1,'#060b1a2e')
+   box(0,0,640,360,edge,vignette)
+  }
   c.globalCompositeOperation='source-over';c.globalAlpha=close
-  box(0,0,640,360,edge)
+  c.drawImage(vignette.canvas,0,0,640,360)
  }
  c.restore()
 }

@@ -277,6 +277,6 @@ function finish(t){
 function render(t){const hide=t<10||t>=79;if(nameToggle.hidden!==hide)nameToggle.hidden=hide;if(t<10)intro(t);else if(t<79)descent(t);else finish(t)}
 function frame(now){
  if(startAt===null)title(now/1000)
- else{let t=max(0,(now-startAt)/1000);render(t);score(t,frameCamera)}
+ else{let t=max(0,(now-startAt)/1000);render(t);score(t,frameCamera);if(t<79)prepareFlight(t)}
  requestAnimationFrame(frame)}
 Promise.all([assetsReady,...['g','arcade','vox','formal','herald'].map(f=>document.fonts.load('14px '+f,'강하 Drop 123'))]).then(()=>requestAnimationFrame(frame))

@@ -9,7 +9,7 @@ const {chromium}=require("playwright")
  console.log(await p.evaluate(async()=>{
   seed=93083;race=demo.map((name,id)=>({id,name,phase:rand()*6,color:id}))
   if(race.length!==170)throw Error('Expected 170 participants')
-  planFlight();planRadio()
+  planFlight();planRadio();pendingFlight=upcomingCells();preparedThrough=0
   const stats=v=>{const a=v.slice().sort((x,y)=>x-y),n=a.length;return [n,+(1000*n/a.reduce((x,y)=>x+y)).toFixed(1),+a[floor(.95*n)].toFixed(1),a.filter(x=>x>25).length]}
   const intervals={},all=[]
   await new Promise(done=>{

@@ -1,5 +1,6 @@
 // External CC0 files. Decode once so cues never fetch or decode mid-race.
 const sampleFiles=[
+ "sfx/finalBattle.mp3",
  "sfx/computerNoise_000.mp3",
  "sfx/doorOpen_000.mp3",
  "sfx/explosionCrunch_000.mp3",
