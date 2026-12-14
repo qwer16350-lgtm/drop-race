@@ -52,26 +52,47 @@ for(let k=0;fleet.length<200;k++){
  const hex=[5,3,1].map(j=>Math.round(v*(1-s*max(0,min(1,(j+h)%6,4-(j+h)%6)))).toString(16).padStart(2,'0')).join('')
  if(!fleet.includes('#'+hex))fleet.push('#'+hex)
 }
-// Sample the shutter in hull space, leaving the lit leading edge readable.
+// Integrate the moving hull in premultiplied alpha, before lights and HUD.
+// Reuse a small surface for all close shots; distant pods take a short path.
+const shutterBuffer=layer(512,512),smallShutter=layer(192,192)
 function shutter(cel,w,h,dx,dy){
  const distance=Math.hypot(dx,dy)
  if(distance<.45||calm.matches){
   c.drawImage(cel,-w/2,-h/2,w,h)
   return
  }
- const opacity=c.globalAlpha,sharp=c.imageSmoothingEnabled
- const samples=min(18,Math.ceil(distance*1.25))
- const weight=.68+min(.6,distance*.055)
- c.imageSmoothingEnabled=true
- for(let j=samples;j>0;j--){
-  const u=j/(samples+.5)
-  c.globalAlpha=opacity*weight*(1-u*.89)/samples
-  c.drawImage(cel,-w/2-dx*u,-h/2-dy*u,w,h)
+ const opacity=c.globalAlpha
+ if(h<22){
+  const samples=min(6,Math.ceil(distance*1.6))
+  for(let j=samples;j>0;j--){
+   const u=j/(samples+.5)
+   c.globalAlpha=opacity*min(.76,(2.5-1.5*u)/samples)
+   c.drawImage(cel,-w/2-dx*u,-h/2-dy*u,w,h)
+  }
+  c.globalAlpha=opacity*.47
+  c.drawImage(cel,-w/2,-h/2,w,h)
+  c.globalAlpha=opacity
+  return
  }
- c.imageSmoothingEnabled=sharp
- c.globalAlpha=opacity*(1-min(.22,distance*.019))
- c.drawImage(cel,-w/2,-h/2,w,h)
- c.globalAlpha=opacity
+ const span=max(w+abs(dx),h+abs(dy))
+ const b=span*renderScale<=188?smallShutter:shutterBuffer
+ const scale=min(renderScale,508/span)
+ const left=Math.ceil((w/2+max(0,dx))*scale)+1
+ const top=Math.ceil((h/2+max(0,dy))*scale)+1
+ const width=left+Math.ceil((w/2+max(0,-dx))*scale)+1
+ const height=top+Math.ceil((h/2+max(0,-dy))*scale)+1
+ b.clearRect(0,0,width,height)
+ b.globalCompositeOperation='lighter'
+ const samples=min(48,Math.ceil(distance*scale)+1)
+ const sharp=.32+.04*smooth((h-90)/90)
+ for(let j=0;j<samples;j++){
+  const u=(j+.5)/samples
+  b.globalAlpha=(1-sharp)*(1.65-1.3*u)/samples
+  b.drawImage(cel,left-(w/2+dx*u)*scale,top-(h/2+dy*u)*scale,w*scale,h*scale)
+ }
+ b.globalAlpha=sharp
+ b.drawImage(cel,left-w*scale/2,top-h*scale/2,w*scale,h*scale)
+ c.drawImage(b.canvas,0,0,width,height,-left/scale,-top/scale,width/scale,height/scale)
 }
 function pod(x,y,s,angle,t,i,trail=1,heat=0,damage=0,seed=i,portrait=false,motion=null){
  const h=72*s,phase=floor(t*30)+seed*13
@@ -109,7 +130,7 @@ function pod(x,y,s,angle,t,i,trail=1,heat=0,damage=0,seed=i,portrait=false,motio
  const wave=heat>.15&&h>19&&!portrait&&!calm.matches?fx.wave[floor(waveTime*37)]:null
  if(h<27)c.imageSmoothingEnabled=true
  const near=smooth((h-10)/5)
- const dx=motion?.x??0,dy=motion?.y??min(14,h*(portrait?.057:.125))
+ const dx=motion?.x??0,dy=motion?.y??min(39,h*(portrait?.155:.28))
  if(near<1){
   const v=max(5,h)
   c.globalAlpha=alpha*(1-near)

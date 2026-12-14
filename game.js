@@ -240,10 +240,10 @@ function descent(t){
  const angle=a.bank+damage*sin(t*36)*.24
  const past=position(a,earlier,previousCam)
  const vx=a.x-past.x,vy=a.y-past.y
- const fall=a.s*(6+7*a.boost+3*heat)*(1-.7*stumble)
+ const fall=a.s*(18+11*a.boost+5*heat)*(1-.65*stumble)
  const dx=vx*cos(angle)+vy*sin(angle)
- const dy=fall+vy*cos(angle)-vx*sin(angle)
- const shutterScale=min(1,(1+min(16,14*a.s))/max(.01,Math.hypot(dx,dy)))*(a.id===cam.subject?.62:1)
+ const dy=max(fall*.68,fall+vy*cos(angle)-vx*sin(angle))
+ const shutterScale=min(1,(1+min(32,25*a.s))/Math.hypot(dx,dy))
  pod(a.x,a.y,a.s,angle,t,a.color,wake,heat,damage,a.id,false,{x:dx*shutterScale,y:dy*shutterScale})
  hullLight(a,t,heat,until,damage,cam,lights)
  heatFX(a,t,heat,until,damage)
