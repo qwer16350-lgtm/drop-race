@@ -7,7 +7,9 @@ function cueMusic(t){
  if(!buffer||!mix||t>=Math.min(94,buffer.duration))return
  const src=audio.createBufferSource(),gain=audio.createGain()
  src.buffer=buffer
- src.connect(gain).connect(mix)
+ const musicLevel=audio.createGain()
+ musicLevel.gain.value=.5 // -6 dB for the score only, before the shared compressor.
+ src.connect(gain).connect(musicLevel).connect(mix)
  const now=audio.currentTime
  // Leave space for the three impacts, then bring up the final chord.
  const envelope=[[0,.61],[10,.51],[60,.51],[64,.41],[78,.41],[81.9,.23],[85,.23],[89,.56],[94,.56]]

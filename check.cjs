@@ -100,6 +100,21 @@ console.log(await p.evaluate(()=>{
   }finally{pod=originalPod}
   planFlight()
   planRadio()
+  const oldNameText=nameText
+  try{
+   const rows=[]
+   nameText=(name,x)=>{if(x>550)rows.push(name)}
+   for(let i=len-1;i>=3;i--){
+    rows.length=0
+    const t=breakTime(i,len)+.1
+    lossFeed(t,i)
+    const expected=race.slice(i,i+5).filter(a=>t-breakTime(a.id,len)<3.25)
+    if(rows.length!==expected.length||rows.some((v,j)=>v!==expected[j].name))throw Error('loss order '+[len,i])
+   }
+   rows.length=0
+   lossFeed(81,3)
+   if(rows.length)throw Error('loss timeout')
+  }finally{nameText=oldNameText}
   if(len===200){
    if(new Set(fx.scouts.map(src=>src.toDataURL())).size!==200)throw Error('miniature palette')
    const runs=new Map()

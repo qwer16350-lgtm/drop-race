@@ -22,6 +22,7 @@ function strip(y,h){
  for(const x of [6,633])for(const yy of [y+6,y+h-7])bolt(x,yy)
 }
 function instruments(t,cam,active){
+ lossFeed(t,active)
  const m=distanceToGround(t)
  const j=t<79?zoneAt(t):t<83.54?5:6
  strip(0,34)

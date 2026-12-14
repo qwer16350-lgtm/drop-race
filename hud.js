@@ -175,10 +175,35 @@ function flightLabel(name,x,y,w,h,size){
  }
  c.drawImage(tile,x-w/2-2,y-h/2-2,w+4,h+4)
 }
-// Stable side rails keep the middle four columns clear at maximum capacity.
+// The active count is the index of the most recent loss. Derive the stack
+// from the race clock so dropped frames and replays cannot duplicate rows.
+const feedLimit=5,feedLife=3.25
+function lossFeed(t,active){
+ if(nameMode===2||active>=race.length)return
+ const slide=calm.matches?0:1-smooth((t-breakTime(active,race.length))/.11)
+ c.save()
+ for(let row=0;row<feedLimit&&active+row<race.length;row++){
+  const id=active+row,age=t-breakTime(id,race.length)
+  if(age>=feedLife)break
+  const remaining=min(feedLife-age,breakTime(id-feedLimit,race.length)-t)
+  const enter=row?1:smooth(1-slide*3)
+  const y=69+row*16-(row?Math.round(16*slide):0)
+  c.globalAlpha=calm.matches?1:enter*smooth(remaining/.12)
+  const x=509+Math.round(5*(1-enter))
+  box(x,y-7,119,14,'#060c19d9')
+  box(x,y-7,2,14,'#f56351')
+  box(x+3,y-7,26,14,'#702629a8')
+  nameText('격추',x+16,y,9,'#ff9c84',23)
+  nameText(race[id].name,x+74,y,9,ivory,83)
+ }
+ c.restore()
+}
+// Keep the upper right rail clear and recover capacity at the lower edges.
+
 const railSlots=[]
 for(let j=0;j<21;j++)for(let i=0;i<14;i++){
- if(i>=5&&i<=8)continue
+ if(i>=11&&j<7)continue
+ if(i>=5&&i<=8&&(j<15||i===6||i===7))continue
  railSlots.push({x:27+i*45,y:Math.round(68+j*12.4)})
 }
 function rosterRails(visible,hover,lock){
@@ -259,6 +284,7 @@ function composition(pack,t,cam,blasts=[]){
  if(dense)return rosterRails(visible,hoverPoint&&visible.find(a=>Math.hypot(a.x-hoverPoint.x,a.y-hoverPoint.y)<max(6,30*a.s)),lock)
  const occupied=blasts.filter(p=>p.age<.23&&p.y>34&&p.y<337&&p.x>0&&p.x<640)
   .map(p=>({x:p.x,y:p.y-10,w:min(108,34+p.s*80),h:min(96,42+p.s*68)}))
+ if(breakTime(race.length-1,race.length)<=t)occupied.push({x:570,y:101,w:128,h:80})
  const chosen=[]
  const slot=exposure.find(b=>t>=b.at&&t<b.at+3.2)
  if(!all&&!slot){placements.clear();return []}
