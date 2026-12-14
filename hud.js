@@ -149,9 +149,31 @@ function nameText(name,x,y,size,col,width){
  c.fillText(name,...inkCenter(name,x,y,width),width)
  c.restore()
 }
+// Names keep their pixel density, including the shadow, across camera moves.
+const labelCache=new Map(),labelWidths=new Map()
+function labelWidth(name,size){
+ const key=size+'|'+name
+ if(!labelWidths.has(key)){
+  c.font=size+'px vox'
+  labelWidths.set(key,min(84,Math.ceil((c.measureText(name).width+6)/2)*2))
+ }
+ return labelWidths.get(key)
+}
 function flightLabel(name,x,y,w,h,size){
- plaque(x-w/2,y-h/2,w,h,'#060e1bca','#536e83ad',2)
- nameText(name,x,y,size,'#eef4fc',w-4)
+ const key=[renderScale,w,h,size,name].join('|')
+ let tile=labelCache.get(key)
+ if(!tile){
+  const b=layer((w+4)*renderScale,(h+4)*renderScale)
+  b.scale(renderScale,renderScale)
+  const corners=d=>[4,2+d,w,2+d,w+2-d,4,w+2-d,h,w,h+2-d,4,h+2-d,2+d,h,2+d,4]
+  poly('#536e83ad',corners(0),b);poly('#060e1bca',corners(1),b)
+  b.font=size+'px vox';b.textAlign='center';b.textBaseline='alphabetic'
+  b.fillStyle='#eef4fc';b.shadowColor='#000';b.shadowBlur=renderScale;b.shadowOffsetY=.5*renderScale
+  b.fillText(name,...inkCenter(name,2+w/2,2+h/2,w-4,true,b),w-4)
+  tile=b.canvas
+  labelCache.set(key,tile)
+ }
+ c.drawImage(tile,x-w/2-2,y-h/2-2,w+4,h+4)
 }
 // Stable side rails keep the middle four columns clear at maximum capacity.
 const railSlots=[]
@@ -199,6 +221,7 @@ function rosterRails(visible,hover,lock){
 // A whole batch shares one clock. Reserve the closest batch for each duel.
 let exposure=[]
 function planExposure(){
+ labelCache.clear();labelWidths.clear()
  placements.clear()
  exposure=Array.from({length:20},(_,i)=>({at:10.45+i*3.42,ids:[]}))
  for(const cut of cuts){
@@ -250,15 +273,14 @@ function composition(pack,t,cam,blasts=[]){
   }
  }
  const priority=a=>a.parked?6:a.id===lock?5:pair(a)?4:a===hover?3:placements.has(a.id)?2:1
- visible.sort((a,b)=>priority(b)-priority(a)||a.phase-b.phase)
+ const candidates=all?visible:visible.filter(a=>slot.ids.includes(a.id))
+ candidates.sort((a,b)=>priority(b)-priority(a)||a.phase-b.phase)
  const next=new Map()
- for(const a of visible){
+ for(const a of candidates){
   const main=pair(a)||a===hover
-  if(!all&&!slot.ids.includes(a.id))continue
   const density=all?count:slot.ids.length
   const size=density>18?8:density>10?9:10
-  c.font=size+'px vox'
-  const w=min(84,Math.ceil((c.measureText(a.name).width+6)/2)*2)
+  const w=labelWidth(a.name,size)
   const h=size+4+size%2,edge=36*a.s+h/2+2
   const valid=(x,y)=>x>=w/2+1&&x<640-w/2&&y>=41+h/2&&y<=325-h/2&&
     !(y<61+h/2&&(x+w/2>509||cam.u>.58&&x-w/2<98))&&

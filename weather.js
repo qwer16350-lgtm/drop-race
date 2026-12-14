@@ -164,8 +164,8 @@ function sparks(x,y,age,size,angle=-1.1){
  c.restore()
 }
 function incidents(t,cam,foreground=false){
- for(const p of passes){
-  const age=t-10-p.k/flightHz
+ for(let j=eventStart(passes,t-.451);j<passes.length;j++){
+  const p=passes[j],age=t-10-p.k/flightHz
   if(age<0)break
   if(age>.45||p.gap>71)continue
   if(Boolean(cam.cut&&p.ids.some(id=>cam.cut.ids.includes(id)))!==foreground)continue

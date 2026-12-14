@@ -114,6 +114,7 @@ function architecture(b,depth){
 }
 const sites=[]
 function cityLayer(j,x,y,z,t,opacity){
+ if(opacity<=0)return
  c.save()
  c.translate(Math.round(x),Math.round(y));c.scale(z,z)
  c.globalAlpha=opacity

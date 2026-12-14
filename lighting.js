@@ -13,7 +13,8 @@ function flightLights(t,cam,flashes){
   const p=flakPose(e,t,cam)
   add(p.x,p.y,104,ionLight,1-smooth(age/.33))
  }
- for(const e of barrage){
+ for(let eventIndex=eventStart(barrage,t-.41);eventIndex<barrage.length;eventIndex++){
+   const e=barrage[eventIndex]
   const dt=t-e.at
   if(dt<-.41)break
   if(dt< -e.lead||dt>.39||calm.matches&&!e.heavy)continue
@@ -30,7 +31,8 @@ function flightLights(t,cam,flashes){
    if(e.z===4&&beam)add(src.x,src.y,158,ionLight,power)
   }
  }
- for(const e of contacts){
+ for(let eventIndex=eventStart(contacts,t-.41);eventIndex<contacts.length;eventIndex++){
+   const e=contacts[eventIndex]
   const dt=t-e.at
   if(dt<-.38)break
   if(dt<0||dt>.21||e.zone===1&&e.fatal)continue

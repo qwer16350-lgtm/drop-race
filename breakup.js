@@ -1,6 +1,10 @@
 // Inverse of the field reduction curve. The podium never enters the wreck pass.
+const schedules=new Map()
 function breakTime(id,total){
- return id<3?Infinity:11.5+66*(1-((id-3)/(total-3))**(1/2.2))
+ if(id<3)return Infinity
+ let times=schedules.get(total)
+ if(!times){times=new Float64Array(total);schedules.set(total,times)}
+ return times[id]||(times[id]=11.5+66*(1-((id-3)/(total-3))**(1/2.2)))
 }
 const smokeLead=3.2,smokeLife=1.5,smokeRate=18
 const emissions=new WeakMap()

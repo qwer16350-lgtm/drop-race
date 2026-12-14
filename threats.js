@@ -1,3 +1,13 @@
+// Timelines are sorted. Seek directly to the first event still in range.
+function eventStart(list,at){
+ let i=0,j=list.length
+ while(i<j){
+  const k=(i+j)>>>1
+  if(list[k].at<at)i=k+1
+  else j=k
+ }
+ return i
+}
 // Altitude boundaries share the HUD's descent curve. Each loss has a
 // damaging contact and a final impact, both sampled on the actual flight.
 const zones=[
@@ -74,7 +84,8 @@ function ionBurst(x,y,age,w,zone){
 }
 function crossfire(t,cam,near=false){
  c.save()
- for(const e of barrage){
+ for(let eventIndex=eventStart(barrage,t-.41);eventIndex<barrage.length;eventIndex++){
+   const e=barrage[eventIndex]
   const dt=t-e.at
   if(dt<-.41)break
   if(e.near!==near||dt< -e.lead||dt>.39||calm.matches&&!e.heavy)continue
@@ -152,8 +163,16 @@ function spires(t,cam,near){
   function pulse(dt){
    energy=max(energy,smooth((dt+.22)/.22)*smooth((.18-dt)/.13))
   }
-  for(const e of contacts)if(e.zone===4&&e.side===side&&towerIndex(side,e.at)===i)pulse(t-e.at+.45*e.lead)
-  for(const e of barrage)if(e.z===4&&e.heavy&&e.side===side&&towerIndex(side,e.at)===i)pulse(t-e.at+e.lead)
+  for(let k=eventStart(contacts,t-.19);k<contacts.length;k++){
+   const e=contacts[k]
+   if(e.at>t+.5)break
+   if(e.zone===4&&e.side===side&&towerIndex(side,e.at)===i)pulse(t-e.at+.45*e.lead)
+  }
+  for(let k=eventStart(barrage,t-.19);k<barrage.length;k++){
+   const e=barrage[k]
+   if(e.at>t+.5)break
+   if(e.z===4&&e.heavy&&e.side===side&&towerIndex(side,e.at)===i)pulse(t-e.at+e.lead)
+  }
   const frame=energy>.08?8+floor(energy*3.99):floor(t*10+side*2)%8
   c.save()
   c.globalAlpha=opacity
@@ -263,7 +282,8 @@ function contactPose(e,t,cam){
 }
 function contactFX(t,cam,foreground=false){
  c.save()
- for(const e of contacts){
+ for(let eventIndex=eventStart(contacts,t-.41);eventIndex<contacts.length;eventIndex++){
+   const e=contacts[eventIndex]
   const dt=t-e.at
   if(dt<-.4)break
   if(dt< -e.lead||dt>.29)continue

@@ -17,6 +17,7 @@ function drawOrder(list){
 sound.onclick=()=>{on=!on;sound.setAttribute('aria-pressed',String(on));if(audio)on?audio.resume():audio.suspend()}
 start.onclick=()=>{
  if(!audio&&window.AudioContext)audio=new AudioContext()
+ if(!on&&audio)audio.suspend()
  if(on&&audio)audio.resume()
  menu.hidden=true
  seed=1+crypto.getRandomValues(new Uint32Array(1))[0]%2147483646
@@ -37,8 +38,8 @@ shotButton.onclick=()=>{
 }
 again.onclick=()=>{shotButton.hidden=true;stopMix();startAt=null;menu.hidden=false;again.hidden=true}
 const warm='#ffbb49',ivory='#fff1cf'
-function inkCenter(str,x,y,width,center=true){
- const m=c.measureText(str)
+function inkCenter(str,x,y,width,center=true,ctx=c){
+ const m=ctx.measureText(str)
  const dx=center?(m.actualBoundingBoxLeft-m.actualBoundingBoxRight)*.5*min(1,width/(m.width||1)):0
  const dy=(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)*.5
  return [Math.round((x+dx)*renderScale)/renderScale,Math.round((y+dy)*renderScale)/renderScale]
@@ -167,8 +168,10 @@ function intro(t){
  box(0,0,640,28,'#03050c');box(0,332,640,28,'#03050c')
  openingRadio(t)
  c.globalAlpha=smooth((t-8.5)/1.5);box(0,0,640,360,ivory);c.globalAlpha=1}
+let frameCamera
 function descent(t){
  let cam=camera(t)
+ frameCamera=cam
  const focus=focalPlane(t,cam)
  const earlier=max(10,t-1/48),previousCam=camera(earlier)
  c.save()
@@ -238,7 +241,7 @@ function descent(t){
   c.restore()
  }
  const angle=a.bank+damage*sin(t*36)*.24
- const past=position(a,earlier,previousCam)
+ const past=position(a,earlier,previousCam,true)
  const vx=a.x-past.x,vy=a.y-past.y
  const fall=a.s*(18+11*a.boost+5*heat)*(1-.65*stumble)
  const dx=vx*cos(angle)+vy*sin(angle)
@@ -272,11 +275,16 @@ function descent(t){
  stormExposure(t)
  if(blast)impactLight(blast.age,blast.power*.46)
  gradeScene(cam.u)
- const labels=pack.map(p=>({...p,x:(view.a*p.x+view.c*p.y+view.e)/renderScale,
-  y:(view.b*p.x+view.d*p.y+view.f)/renderScale,s:p.s*Math.hypot(view.a,view.b)/renderScale}))
+ const labelScale=Math.hypot(view.a,view.b)/renderScale
+ for(const p of pack){
+  const {x,y}=p
+  p.x=(view.a*x+view.c*y+view.e)/renderScale
+  p.y=(view.b*x+view.d*y+view.f)/renderScale
+  p.s*=labelScale
+ }
  const blasts=flashes.map(p=>({...p,x:(view.a*p.x+view.c*p.y+view.e)/renderScale,
   y:(view.b*p.x+view.d*p.y+view.f)/renderScale}))
- composition(labels,t,cam,blasts)
+ composition(pack,t,cam,blasts)
  instruments(t,cam,active)
  radio(t)
  if(t<11){c.globalAlpha=11-t;box(0,0,640,360,ivory);c.globalAlpha=1}}

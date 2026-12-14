@@ -10,7 +10,7 @@ function planBroadcast(){
    if(dy*prev>=0||abs(dy-prev)*hz<54)continue
    const gap=abs(b[i].x-b[j].x)
    if(gap>350)continue
-   passes.push({k,ids:dy>0?[i,j]:[j,i],gap})
+   passes.push({k,at:10+k/hz,ids:dy>0?[i,j]:[j,i],gap})
   }
  }
  if(calm.matches)return

@@ -115,11 +115,13 @@ function overview(t){
  const a=flight[i],b=flight[min(i+1,flight.length-1)]
  return {x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u,zoom:1/(a.view+(b.view-a.view)*u)}
 }
-function position(a,t,cam=camera(t)){
+function position(a,t,cam=camera(t),pointOnly=false){
  const k=max(0,min(flight.length-1,(t-10)*flightHz)),i=floor(k),u=k-i
  const p=flight[i].poses[a.id],q=flight[i+1]?.poses[a.id]??p
- return {...a,x:320+(p.x+(q.x-p.x)*u-cam.x)*cam.zoom,
-  y:193+(p.y+(q.y-p.y)*u-cam.y)*cam.zoom,s:cam.zoom,
+ const x=320+(p.x+(q.x-p.x)*u-cam.x)*cam.zoom
+ const y=193+(p.y+(q.y-p.y)*u-cam.y)*cam.zoom
+ if(pointOnly)return {x,y}
+ return {...a,x,y,s:cam.zoom,
   boost:p.boost+(q.boost-p.boost)*u,bank:p.bank+(q.bank-p.bank)*u}
 }
 function formation(t,active,cam=camera(t)){

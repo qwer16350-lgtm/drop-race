@@ -86,7 +86,7 @@ function speedLines(cel,w,h,dx,dy){
  if(calm.matches||h<12)return
  const extent=min(1.48,.66+Math.hypot(dx,dy)*2.1/h)
  c.save()
- c.globalAlpha*=smooth((h-12)/18)*.88
+ c.globalAlpha*=smooth((h-12)/18)*.77
  c.imageSmoothingEnabled=true
  c.transform(1,0,max(-.62,min(.62,dx/max(1,dy))),1,0,0)
  c.drawImage(streakPlate(cel),-w/2,-h*(extent+.5),w,h*(1+extent))
@@ -94,8 +94,9 @@ function speedLines(cel,w,h,dx,dy){
 }
 // Integrate the moving hull in premultiplied alpha, before lights and HUD.
 // Reuse a small surface for all close shots; distant pods take a short path.
+const menuExposures=new WeakMap()
 const shutterBuffer=layer(512,512),smallShutter=layer(192,192)
-function shutter(cel,w,h,dx,dy){
+function shutter(cel,w,h,dx,dy,stationary=false){
  const distance=Math.hypot(dx,dy)
  if(distance<.45||calm.matches){
   c.drawImage(cel,-w/2,-h/2,w,h)
@@ -106,7 +107,7 @@ function shutter(cel,w,h,dx,dy){
   const samples=min(6,Math.ceil(distance*1.6))
   for(let j=samples;j>0;j--){
    const u=j/(samples+.5)
-   c.globalAlpha=opacity*min(.76,(2.5-1.5*u)/samples)
+   c.globalAlpha=opacity*.88*min(.76,(2.5-1.5*u)/samples)
    c.drawImage(cel,-w/2-dx*u,-h/2-dy*u,w,h)
   }
   c.globalAlpha=opacity*.47
@@ -121,10 +122,15 @@ function shutter(cel,w,h,dx,dy){
  const top=Math.ceil((h/2+max(0,dy))*scale)+1
  const width=left+Math.ceil((w/2+max(0,-dx))*scale)+1
  const height=top+Math.ceil((h/2+max(0,-dy))*scale)+1
+ const stamp=stationary&&menuExposures.get(cel)
+ if(stamp&&stamp.scale===scale&&stamp.h===h){
+  c.drawImage(stamp.image,-left/scale,-top/scale,width/scale,height/scale)
+  return
+ }
  b.clearRect(0,0,width,height)
  b.globalCompositeOperation='lighter'
  const samples=min(48,Math.ceil(distance*scale)+1)
- const sharp=.45+.05*smooth((h-90)/90)
+ const sharp=.51+.05*smooth((h-90)/90)
  for(let j=0;j<samples;j++){
   const u=(j+.5)/samples
   b.globalAlpha=(1-sharp)*(1.65-1.3*u)/samples
@@ -132,6 +138,11 @@ function shutter(cel,w,h,dx,dy){
  }
  b.globalAlpha=sharp
  b.drawImage(cel,left-w*scale/2,top-h*scale/2,w*scale,h*scale)
+ if(stationary){
+  const copy=layer(width,height)
+  copy.drawImage(b.canvas,0,0)
+  menuExposures.set(cel,{image:copy.canvas,scale,h})
+ }
  c.drawImage(b.canvas,0,0,width,height,-left/scale,-top/scale,width/scale,height/scale)
 }
 function pod(x,y,s,angle,t,i,trail=1,heat=0,damage=0,seed=i,portrait=false,motion=null){
@@ -182,7 +193,7 @@ function pod(x,y,s,angle,t,i,trail=1,heat=0,damage=0,seed=i,portrait=false,motio
  }
  c.globalAlpha=alpha*near
  if(near>0){
-  shutter(cel,62*s,h,dx,dy)
+  shutter(cel,62*s,h,dx,dy,motion===null&&startAt===null)
   if(h>35&&!portrait){
    c.save();c.scale(s,s)
    const mark=['#caedff','#ffe698','#88fff2','#ffbedc','#fff7b4','#c5e7ff'][i%6]
