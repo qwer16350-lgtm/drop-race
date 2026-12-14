@@ -24,6 +24,11 @@ p.on('pageerror',err=>errors.push(err.message))
 await p.goto(require('url').pathToFileURL(__dirname+'/DropRace.html').href)
 await p.evaluate(()=>Promise.all([assetsReady,document.fonts.ready]))
 await p.evaluate(()=>{
+ for(const f of [...fx.plumes,...fx.sidePlumes]){
+  const {width:w,height:h}=f
+  const pixels=f.getContext('2d').getImageData(0,h-1,w,1).data
+  if(pixels.some((v,i)=>i%4===3&&v!==0))throw Error('clipped exhaust')
+ }
  for(const [key,n,w,h] of [['spark',16,136,80],['wave',24,160,160],['jet',36,48,112],['smoke',36,68,226],['plasma',11,42,94],
  ['shield',24,96,96],['wake',24,96,208],
  ['airburst',19,300,191],['burst',36,220,200],['debris',36,260,200],['shock',30,176,80]]){

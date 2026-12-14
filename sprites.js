@@ -90,6 +90,28 @@ function smokePuff(frame){
  b.fillRect(0,0,68,76)
  return b.canvas
 }
+// PixelFX fireballs include a bloom cut flush at the nozzle. Separate the
+// hot centre from that matte, then reconstruct the halo on a padded sheet.
+function enginePlume(src){
+ const {width:w,height:h}=src
+ const out=layer(w*2,h+36)
+ const img=src.getContext('2d').getImageData(0,0,w,h),p=img.data
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=4*(x+y*w),v=y/h,d=abs((x+.5)/w*2-1)
+  const edge=smooth((1-d)/.26)
+  const hot=smooth((p[i+1]-112)/120)*(1-smooth((d-.2)/.36))
+  const fade=smooth((1-v)/.29)
+  p[i+3]*=edge*smooth((1-v)/.044)*(fade+(1-fade)*hot)
+ }
+ out.putImageData(img,w/2,0)
+ out.globalCompositeOperation='destination-over'
+ out.translate(w,h-7)
+ out.scale(w*.97,41)
+ const light=out.createRadialGradient(0,0,0,0,0,1)
+ for(const [stop,col] of [[0,'#fffac9ff'],[.14,'#ffdf78f5'],[.32,'#ffac3ec4'],[.55,'#ff73186c'],[.8,'#ff4c151b'],[1,'#ff491500']])light.addColorStop(stop,col)
+ out.fillStyle=light;out.fillRect(-1,-1,2,2)
+ return out.canvas
+}
 const assetsReady=Promise.all([
  readStrip('fx/spark-up.png',16),readStrip('fx/wave-up.png',24),
  readStrip('fx/fireball-up.png',36),readStrip('fx/meteor-up.png',11),readStrip('fx/rocket-up.png',36),
@@ -100,7 +122,7 @@ const assetsReady=Promise.all([
  fx.ships=ships
  fx.waveguard=waving.map(src=>finishCel(src,true))
  fx.hero=finishCel(hero)
- Object.assign(fx,{scouts,crests,spark,wave,airburst,remnants,spire,jet,plasma,smoke,puffs:smoke.map(smokePuff),burst,debris,shock,shield,wake})
+ Object.assign(fx,{plumes:jet.map(enginePlume),sidePlumes:plasma.map(enginePlume),scouts,crests,spark,wave,airburst,remnants,spire,jet,plasma,smoke,puffs:smoke.map(smokePuff),burst,debris,shock,shield,wake})
  fx.ion=burst.slice(0,24).map(src=>ionCel(src,false))
  fx.volt=burst.slice(0,24).map(src=>ionCel(src,true))
  // Cache only poses seen on screen, sharing prepared source pixels.

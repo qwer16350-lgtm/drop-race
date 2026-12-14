@@ -52,6 +52,46 @@ for(let k=0;fleet.length<200;k++){
  const hex=[5,3,1].map(j=>Math.round(v*(1-s*max(0,min(1,(j+h)%6,4-(j+h)%6)))).toString(16).padStart(2,'0')).join('')
  if(!fleet.includes('#'+hex))fleet.push('#'+hex)
 }
+// Extend individual armour highlights into a tapered streak behind the hull.
+const streakCache=new WeakMap()
+function streakPlate(cel){
+ if(streakCache.has(cel))return streakCache.get(cel)
+ const {width:w,height:h}=cel,src=cel.getContext('2d').getImageData(0,0,w,h).data
+ const b=layer(w,h*2),img=b.createImageData(w,h*2),p=img.data
+ for(let x=0;x<w;x++){
+  let start=h,end=0,total=0,r=0,g=0,blue=0,peak=0
+  for(let y=0;y<h;y++){
+   const i=(y*w+x)*4
+   if(src[i+3]<100)continue
+   const light=(src[i]+2*src[i+1]+src[i+2])/1020
+   const weight=light*light+.02
+   peak=max(peak,light)
+   r+=src[i]*weight;g+=src[i+1]*weight;blue+=src[i+2]*weight
+   total+=weight;start=min(start,y);end=y
+  }
+  if(!total)continue
+  const span=h*(.65+.29*peak+.06*sin(x*5.1))
+  const gain=(.78+.56*peak)/total
+  for(let y=max(0,floor(h+start-span));y<h+end;y++){
+   const k=4*(y*w+x),u=(h+start-y)/span
+   p[k]=r*gain;p[k+1]=g*gain;p[k+2]=blue*gain
+   p[k+3]=210*smooth(1-u)*smooth((h+end-y)/(h*.26))*(.24+.76*peak)
+  }
+ }
+ b.putImageData(img,0,0)
+ streakCache.set(cel,b.canvas)
+ return b.canvas
+}
+function speedLines(cel,w,h,dx,dy){
+ if(calm.matches||h<12)return
+ const extent=min(1.48,.66+Math.hypot(dx,dy)*2.1/h)
+ c.save()
+ c.globalAlpha*=smooth((h-12)/18)*.88
+ c.imageSmoothingEnabled=true
+ c.transform(1,0,max(-.62,min(.62,dx/max(1,dy))),1,0,0)
+ c.drawImage(streakPlate(cel),-w/2,-h*(extent+.5),w,h*(1+extent))
+ c.restore()
+}
 // Integrate the moving hull in premultiplied alpha, before lights and HUD.
 // Reuse a small surface for all close shots; distant pods take a short path.
 const shutterBuffer=layer(512,512),smallShutter=layer(192,192)
@@ -84,7 +124,7 @@ function shutter(cel,w,h,dx,dy){
  b.clearRect(0,0,width,height)
  b.globalCompositeOperation='lighter'
  const samples=min(48,Math.ceil(distance*scale)+1)
- const sharp=.32+.04*smooth((h-90)/90)
+ const sharp=.45+.05*smooth((h-90)/90)
  for(let j=0;j<samples;j++){
   const u=(j+.5)/samples
   b.globalAlpha=(1-sharp)*(1.65-1.3*u)/samples
@@ -104,6 +144,10 @@ function pod(x,y,s,angle,t,i,trail=1,heat=0,damage=0,seed=i,portrait=false,motio
  c.translate(Math.round(2*x)/2,Math.round(2*y)/2)
  c.rotate(angle)
  const alpha=c.globalAlpha
+ const dx=motion?.x??0,dy=motion?.y??min(39,h*(portrait?.155:.28))
+ const stage=damage>.69?2:damage>.22?1:0
+ const cel=h>10?(portrait?fx.hero:angles[i][stage*5+2+Math.round(max(-2,min(2,angle*13)))]):null
+ if(cel)speedLines(cel,62*s,h,dx,dy)
  if(h>20)glow(0,-h*.5,h*.7,'#ff541e59')
  if(heat>0){
   const stretch=.53+.34*detail+.42*trail
@@ -111,7 +155,8 @@ function pod(x,y,s,angle,t,i,trail=1,heat=0,damage=0,seed=i,portrait=false,motio
   c.drawImage(fx.wake[step],-48*unit,unit*(32-194*stretch),96*unit,unit*(194*stretch+14))
   c.globalAlpha=alpha
  }
- c.drawImage(fx.jet[phase%36],-wide/2,-h*.44-len,wide,len+1)
+ const exhaust=fx.plumes[phase%36]
+ c.drawImage(exhaust,-wide,-h*.44-len,wide*2,len*exhaust.height/112)
  if(heat>0&&detail>.05){
   c.globalAlpha=alpha*heat*.58*detail
   for(const side of [-1,1]){
@@ -120,7 +165,7 @@ function pod(x,y,s,angle,t,i,trail=1,heat=0,damage=0,seed=i,portrait=false,motio
    c.rotate(-side*.075)
    const height=h*(.96+.44*trail)
    const cycle=(phase+side*4+20)%20
-   c.drawImage(fx.plasma[min(cycle,20-cycle)],-h*.19,-height,h*.38,height)
+   c.drawImage(fx.sidePlumes[min(cycle,20-cycle)],-h*.38,-height,h*.76,height*130/94)
    c.restore()
   }
   c.globalAlpha=alpha
@@ -130,7 +175,6 @@ function pod(x,y,s,angle,t,i,trail=1,heat=0,damage=0,seed=i,portrait=false,motio
  const wave=heat>.15&&h>19&&!portrait&&!calm.matches?fx.wave[floor(waveTime*37)]:null
  if(h<27)c.imageSmoothingEnabled=true
  const near=smooth((h-10)/5)
- const dx=motion?.x??0,dy=motion?.y??min(39,h*(portrait?.155:.28))
  if(near<1){
   const v=max(5,h)
   c.globalAlpha=alpha*(1-near)
@@ -138,8 +182,6 @@ function pod(x,y,s,angle,t,i,trail=1,heat=0,damage=0,seed=i,portrait=false,motio
  }
  c.globalAlpha=alpha*near
  if(near>0){
-  const stage=damage>.69?2:damage>.22?1:0
-  const cel=portrait?fx.hero:angles[i][stage*5+2+Math.round(max(-2,min(2,angle*13)))]
   shutter(cel,62*s,h,dx,dy)
   if(h>35&&!portrait){
    c.save();c.scale(s,s)
