@@ -22,7 +22,7 @@ start.onclick=()=>{
  seed=1+crypto.getRandomValues(new Uint32Array(1))[0]%2147483646
  const colors=drawOrder(fleet.map((_,i)=>i).slice(0,(roster.length||demo.length)))
  race=drawOrder(roster.length?roster:demo).map((name,i)=>({name,id:i,phase:rand()*6,color:colors[i]}))
- launchOrder=drawOrder(race)
+ planLaunch()
  planFlight()
  planRadio()
  startMix()
@@ -131,22 +131,36 @@ function title(t){
  c.restore()
 }
 let launchOrder=[]
+function planLaunch(){
+ // Reserve the original fly-bys from the roster, independently of race rank.
+ const order=drawOrder(race)
+ const near=min(3,floor(order.length/2))
+ const distant=order.length-near
+ const lanes=Array.from({length:distant},(_,i)=>i<67?field[i]:{
+  x:table[5000+i],y:table[6000+i],s:table[7000+i]
+ })
+ if(distant<67)for(let i=0;i<distant;i++)lanes[i]=field[floor((i+.5)*67/distant)]
+ lanes.sort((a,b)=>a.s-b.s)
+ launchOrder=order.map((pod,i)=>({pod,lane:lanes[i],pass:i-distant}))
+}
 function intro(t){
  let z=smooth(t/10),x=480+142*z,y=222+171*z,r=132+400*z
  orbit(t,x,y,r)
- // One trajectory per entrant. The foreground passes are drawn from the same fleet.
- const count=launchOrder.length
- for(let k=count-1;k>=0;k--){
-  const a=launchOrder[k],theta=2.399963*k+.24+.14*sin(a.phase)
-  const depth=sqrt((k+.65)/count),spread=14+224*depth
-  const pass=k<3&&!calm.matches?Math.exp(-(((t-2.1-k*2.4)/.95)**2)):0
-  const travel=.06+.82*(t/10)**1.4+.065*sin(a.phase)
-  const rush=calm.matches?0:sin(a.phase+t*.41)*(1-depth)*.28
-  const dx=cos(theta)*spread,dy=sin(theta)*spread*.52
-  const px=241+218*travel+dx*(1-.29*travel)+rush*138+pass*105*(t-2.1-k*2.4)
-  const py=159+77*travel+dy*(1-.28*travel)+rush*96+pass*57*(t-2.1-k*2.4)
-  const scale=(.081+.26*(1-depth)+.6/sqrt(count))*(1-.47*travel)+pass*1.48
-  pod(px,py,scale,-.96+.33*travel+.12*cos(theta),t,a.color,.86,0,0,a.id)
+ for(const {pod:a,lane,pass} of launchOrder){
+  if(lane){
+   const u=(lane.x+t*(.084+.038*lane.s))%1
+   const ax=435+(lane.s-.5)*86,ay=203+(lane.y-.5)*148
+   const dx=530+(lane.s-.5)*114,dy=182-(lane.y-.5)*163
+   const size=(.053+.38*lane.s*lane.s)*(1-u*.81)*(1+z*1.4)
+   c.globalAlpha=1-smooth((u-.89)/.11)
+   pod(ax-dx*(1-u)+z*(lane.y-.5)*300,ay-dy*(1-u)+z*105,size,-Math.atan2(dx,dy),t,a.color,1,0,0,a.id)
+   c.globalAlpha=1
+  }else{
+   const u=(t-2.8-pass*1.42)/3.8
+   if(u<=0||u>=1)continue
+   const v=1-(1-u)**2
+   pod(-140+640*v,-70+v*(268+52*pass),.13+3.4*(1-v)**1.6,-1.1+.08*pass,t,a.color,1,0,0,a.id)
+  }
  }
  gradeScene()
  box(0,0,640,28,'#03050c');box(0,332,640,28,'#03050c')

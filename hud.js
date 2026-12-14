@@ -95,12 +95,12 @@ function radio(t){
 }
 const nameToggle=document.getElementById('nameMode')
 let nameMode=0,lastNames=-1,hoverPoint=null
-const placements=new Map(),heldNames=new Map()
+const placements=new Map()
 nameToggle.onclick=()=>{
  nameMode=(nameMode+1)%3
  nameToggle.dataset.mode=nameMode
  nameToggle.textContent=['이름 · 자동','이름 · 전체','이름 · 숨김'][nameMode]
- placements.clear();heldNames.clear()
+ placements.clear()
 }
 window.addEventListener('keydown',e=>{
  if(e.code==='KeyN'&&!e.repeat&&!nameToggle.hidden&&!e.ctrlKey&&!e.metaKey&&!e.altKey)nameToggle.click()
@@ -166,37 +166,37 @@ function rosterRails(visible,hover,lock){
  c.restore()
  return entries
 }
-// Give each pod a readable wide shot before its deadline. Camera cuts
-// reserve both hero names. Scheduling never consumes lottery RNG.
+// A whole batch shares one clock. Reserve the closest batch for each duel.
 let exposure=[]
 function planExposure(){
- exposure=[];heldNames.clear();placements.clear()
- const remaining=race.map(a=>({id:a.id,end:breakTime(a.id,race.length),jitter:sin(a.phase*37)*5}))
- for(let at=10.35;at<78;){
-  const cut=cuts.find(b=>at>b.at-2.85&&at<b.at+3.1)
-  if(cut){at=cut.at+3.1;continue}
-  const nextCut=cuts.find(b=>b.at>at)
-  let next=at+3.4
-  if(nextCut&&next>nextCut.at-2.85)next=max(next,nextCut.at+3.1)
-  remaining.sort((a,b)=>Number(a.end>next+1.5)-Number(b.end>next+1.5)||
-    (a.end+a.jitter)-(b.end+b.jitter)||a.jitter-b.jitter)
-  const urgent=remaining.filter(a=>a.end<=next+1.5).length
-  const windows=nextCut?max(1,floor((nextCut.at-2.85-at)/3.4)):1
-  const due=nextCut?remaining.filter(a=>a.end<nextCut.at+4.65).length:0
-  const ids=remaining.splice(0,max(15,urgent,Math.ceil(due/windows))).map(a=>a.id)
-  if(ids.length<15){
-   const others=race.filter(a=>!ids.includes(a.id)&&breakTime(a.id,race.length)>at+3.4)
-   others.sort((a,b)=>sin(a.phase+at)-sin(b.phase+at))
-   ids.push(...others.slice(0,15-ids.length).map(a=>a.id))
+ placements.clear()
+ exposure=Array.from({length:20},(_,i)=>({at:10.45+i*3.42,ids:[]}))
+ for(const cut of cuts){
+  const slot=exposure[Math.round((cut.at-12.05)/3.42)]
+  slot.duel=true
+  slot.ids=cut.ids.slice()
+ }
+ const wide=exposure.filter(b=>!b.duel)
+ const pending=race.slice().reverse()
+ const end=a=>breakTime(a.id,race.length)
+ for(let i=0;i<wide.length;i++){
+  const slot=wide[i]
+  // Spread looming deadlines across all earlier wide shots.
+  let quota=0
+  for(let j=i;j<wide.length;j++){
+   const deadline=wide[j+1]?.at+.85
+   const due=deadline?pending.filter(a=>end(a)<=deadline).length:pending.length
+   quota=max(quota,Math.ceil(due/(j-i+1)))
   }
-  exposure.push({at,ids})
-  at=next
+  slot.ids=pending.splice(0,quota).map(a=>a.id)
+  const extras=race.filter(a=>end(a)>slot.at+3.2&&!slot.ids.includes(a.id))
+  extras.sort((a,b)=>sin(a.phase+slot.at)-sin(b.phase+slot.at))
+  slot.ids.push(...extras.slice(0,max(0,7-slot.ids.length)).map(a=>a.id))
  }
 }
 function composition(pack,t,cam,blasts=[]){
  if(nameMode===2)return
- if(t<lastNames){placements.clear();heldNames.clear()}
- for(const [id,until] of heldNames)if(t>=until)heldNames.delete(id)
+ if(t<lastNames)placements.clear()
  lastNames=t
  const all=nameMode===1
  const visible=pack.filter(a=>a.x>=0&&a.x<=640&&a.y>=34&&a.y<=326)
@@ -207,27 +207,26 @@ function composition(pack,t,cam,blasts=[]){
  const occupied=blasts.filter(p=>p.age<.23&&p.y>34&&p.y<337&&p.x>0&&p.x<640)
   .map(p=>({x:p.x,y:p.y-10,w:min(108,34+p.s*80),h:min(96,42+p.s*68)}))
  const chosen=[]
- const slot=exposure.find(b=>t>=b.at&&t<b.at+3.4)
- const pair=a=>cam.cut?.ids.includes(a.id)&&cam.u>.18
- const hover=hoverPoint&&visible.find(a=>Math.hypot(a.x-hoverPoint.x,a.y-hoverPoint.y)<max(6,30*a.s))
- // Park a still-held label at the edge when a close-up loses its pod.
- if(!all)for(const id of heldNames.keys()){
+ const slot=exposure.find(b=>t>=b.at&&t<b.at+3.2)
+ if(!all&&!slot){placements.clear();return []}
+ const opacity=all||calm.matches?1:smooth((t-slot.at)/.09)*smooth((slot.at+3.2-t)/.10)
+ const pair=a=>all?cam.cut?.ids.includes(a.id)&&cam.u>.18:slot.duel
+ const hover=all&&hoverPoint&&visible.find(a=>Math.hypot(a.x-hoverPoint.x,a.y-hoverPoint.y)<max(6,30*a.s))
+ if(!all)for(const id of slot.ids){
   if(!visible.some(a=>a.id===id)){
-   const pod=race[id],left=placements.get(id)?.x<320
+   const pod=race[id],left=(placements.get(id)?.x??(id%2?0:640))<320
    visible.push({...pod,name:(breakTime(id,race.length)<=t?'× ':'… ')+pod.name,
     x:left?2:638,y:placements.get(id)?.y||180,s:0,parked:true})
   }
  }
- const priority=a=>heldNames.has(a.id)?6:a.id===lock?5:pair(a)?4:a===hover?3:placements.has(a.id)?2:1
+ const priority=a=>a.parked?6:a.id===lock?5:pair(a)?4:a===hover?3:placements.has(a.id)?2:1
  visible.sort((a,b)=>priority(b)-priority(a)||a.phase-b.phase)
  const next=new Map()
  for(const a of visible){
   const main=pair(a)||a===hover
-  const rotating=!all&&count>16
-  const pinned=heldNames.has(a.id)
-  if(!pinned&&!main&&rotating&&!slot?.ids.includes(a.id))continue
-  if(!pinned&&!main&&!all&&lock!==-1)continue
-  const size=count>36?8:count>12?9:10
+  if(!all&&!slot.ids.includes(a.id))continue
+  const density=all?count:slot.ids.length
+  const size=density>18?8:density>10?9:10
   c.font=size+'px vox'
   const w=min(84,Math.ceil((c.measureText(a.name).width+6)/2)*2)
   const h=size+4+size%2,edge=36*a.s+h/2+2
@@ -238,9 +237,11 @@ function composition(pack,t,cam,blasts=[]){
     [0,-edge-h],[0,edge+h],[-w/2,-edge],[w/2,-edge]]
   const prev=placements.get(a.id)?.index
   const order=main?[0,1,4,5,2,3]:[0,1,2,3,4,5,6,7]
-  if(!main&&Number.isInteger(prev)&&prev>=0)order.unshift(prev)
+  if(Number.isInteger(prev)&&prev>=0)order.unshift(prev)
   let spot
   if(a.parked){
+   const last=placements.get(a.id)
+   if(last&&valid(last.x,last.y))spot={...last,index:-1}
    const x=a.x<320?w/2+3:637-w/2
    for(let delta=0;delta<290&&!spot;delta+=h+1)for(const sign of [-1,1]){
     const y=Math.round(max(70,min(314,a.y))+sign*delta)
@@ -251,7 +252,7 @@ function composition(pack,t,cam,blasts=[]){
    if(spot)break
    const [dx,dy]=options[index],x=Math.round(max(w/2+2,min(638-w/2,a.x+dx))),y=Math.round(a.y+dy)
    if(!valid(x,y))continue
-   if(!all&&visible.some(b=>b!==a&&abs(b.x-x)<w/2+17*b.s&&abs(b.y-y)<h/2+28*b.s))continue
+   if(index!==prev&&!all&&visible.some(b=>b!==a&&abs(b.x-x)<w/2+17*b.s&&abs(b.y-y)<h/2+28*b.s))continue
    spot={x,y,index};break
   }
   if(!spot&&!all){
@@ -275,8 +276,7 @@ function composition(pack,t,cam,blasts=[]){
   if(!spot)continue
   const {x,y,index}=spot
   next.set(a.id,spot)
-  if(!all&&!pinned)heldNames.set(a.id,max(t+3.1,slot?.ids.includes(a.id)?slot.at+3.4:0))
-  const alpha=main?1:a.parked?.83:.94
+  const alpha=opacity*(a.parked?.72:main?1:.94)
   const item={x,y,w,h,a,size,alpha,main}
   occupied.push(item);chosen.push(item)
  }

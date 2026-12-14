@@ -251,15 +251,6 @@ function finish(t){
  c.restore()
  for(const u of ages)if(u>=0)impactLight(u,.47)
  gradeScene()
- // Carry the last short tracking shots across the cut to the ground.
- if(t>=79&&t<82.2&&nameMode===0){
-  let y=71
-  for(const [id,until] of heldNames)if(t<until){
-   const x=dropSites[id]??55
-   flightLabel((id>2?'× ':'')+race[id].name,x,id>2?y:94,94,15,10)
-   if(id>2)y+=17
-  }
- }
  if(t<90)dropSites.forEach((x,i)=>{
   const u=ages[i]
   if(u<.18)return

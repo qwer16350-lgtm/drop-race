@@ -75,15 +75,18 @@ console.log(await p.evaluate(()=>{
  for(const font of ['arcade','g','vox','formal','herald'])if(!document.fonts.check('11px '+font,'ABC강하'))throw Error(font)
  for(let len of [3,4,10,170,200]){
   race=Array.from({length:len},(_,id)=>({...race[id%race.length],id,phase:rand()*6}))
-  launchOrder=drawOrder(race)
+  planLaunch()
   const originalPod=pod
   try{
-   for(const t of [0,2.1,4.5,6.9,9]){
+   const launched=new Set()
+   for(const t of [0,2.1,4.5,6.2,6.9,9]){
     const ids=[]
     pod=(...args)=>ids.push(args[9])
     intro(t)
-    if(ids.length!==len||new Set(ids).size!==len)throw Error('intro count')
+    ids.forEach(id=>launched.add(id))
+    if(ids.length>len||new Set(ids).size!==ids.length)throw Error('intro count')
    }
+   if(launched.size!==len)throw Error('launch roster')
   }finally{pod=originalPod}
   planFlight()
   planRadio()
@@ -94,6 +97,8 @@ console.log(await p.evaluate(()=>{
     const t=tick/10,cam=camera(t)
     const frame=formation(t,race.filter(a=>breakTime(a.id,len)>t).length,cam)
     const ids=new Set(composition(frame,t,cam).map(item=>item.a.id))
+    const expected=exposure.find(b=>t>=b.at&&t<b.at+3.2)?.ids||[]
+    if(expected.length!==ids.size||expected.some(id=>!ids.has(id)))throw Error('batch timing '+t)
     for(const id of ids)if(!runs.has(id))runs.set(id,tick)
     for(const [id,first] of runs)if(!ids.has(id)){
      if(tick-first<30)throw Error('short name hold '+[id,first,tick])
