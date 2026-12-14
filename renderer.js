@@ -77,7 +77,14 @@ class RaceGL{
       float u=(float(i)+.5)/20.;
       trail+=tap(uv+fx.zw*u)*(1.65-1.3*u);
      }
-     v=mix(trail*.05,tap(uv),mode==9?.51:col.r);
+     // Preserve the pixel grid under magnification, with a narrow
+     // transition at texel edges so the rotating sprite does not shimmer.
+     vec2 footprint=clamp(fwidth(uv),vec2(.32),vec2(1.));
+     vec2 center=floor(uv)+.5;
+     vec4 body=tap(center+clamp((uv-center)/footprint,-.499,.499));
+     v=mix(trail*.05,body,mode==9?.51:col.r);
+     // Match Canvas destination-over. The moving hull blocks the sky.
+     v+=body*(1.-v.a);
     }else if(mode==7){
      v=vec4(0.);
      for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++)

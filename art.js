@@ -111,7 +111,7 @@ function shutter(cel,w,h,dx,dy,stationary=false){
    c.globalAlpha=opacity*.88*min(.76,(2.5-1.5*u)/samples)
    c.drawImage(cel,-w/2-dx*u,-h/2-dy*u,w,h)
   }
-  c.globalAlpha=opacity*.47
+  c.globalAlpha=opacity*.86
   c.drawImage(cel,-w/2,-h/2,w,h)
   c.globalAlpha=opacity
   return
@@ -139,6 +139,10 @@ function shutter(cel,w,h,dx,dy,stationary=false){
   b.drawImage(cel,left-(w/2+dx*u)*scale,top-(h/2+dy*u)*scale,w*scale,h*scale)
  }
  b.globalAlpha=sharp
+ b.drawImage(cel,left-w*scale/2,top-h*scale/2,w*scale,h*scale)
+ // Restore the opaque leading edge while leaving the trailing exposure alone.
+ b.globalAlpha=1
+ b.globalCompositeOperation="destination-over"
  b.drawImage(cel,left-w*scale/2,top-h*scale/2,w*scale,h*scale)
  if(stationary){
   const copy=layer(width,height)
@@ -200,13 +204,6 @@ function pod(x,y,s,angle,t,i,trail=1,heat=0,damage=0,seed=i,portrait=false,motio
   if(c.gl&&!portrait)c.livery=i
   shutter(cel,62*s,h,dx,dy,motion===null&&startAt===null)
   if(c.gl)c.livery=0
-  if(h>35&&!portrait){
-   c.save();c.scale(s,s)
-   const mark=['#caedff','#ffe698','#88fff2','#ffbedc','#fff7b4','#c5e7ff'][i%6]
-   for(let j=0;j<3;j++)if((i+1)&(1<<j))box(-5+j*4,9,2,4,mark)
-
-   c.restore()
-  }
  }
  if(h>27){
   glow(0,-h*.48,h*.28,'#ff9e30a8')
@@ -247,7 +244,7 @@ function hullLight(a,t,heat,until,damage,cam,lights){
  if(s>.27){
   cast(-1,-.6,sunLight,.49*(1-smooth((t-13)/10)))
   cast(0,1,fireLight,max(heat*.92,zone===1?danger:0))
-  cast(.3,-1,fireLight,.34+.48*a.boost)
+  cast(.3,-1,fireLight,.22+.48*a.boost)
   if(zone===0&&danger)cast(a.id%2?1:-1,0,ionLight,danger)
   if(vapor)cast(1,.5,ionLight,1)
  }

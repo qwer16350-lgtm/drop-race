@@ -1,7 +1,7 @@
 const gold='#ffbd43',hot='#ff5931'
 const hangar=[],models=[],troops=[],guards=[]
 // Cache a hard silhouette and a rim facing the burning skyline.
-function finishCel(src,figure=false){
+function finishCel(src,figure=false,flightHull=false){
  const {width:w,height:h}=src,b=layer(w,h)
  b.drawImage(src,0,0)
  const pixels=b.getImageData(0,0,w,h),out=pixels.data,base=out.slice()
@@ -13,9 +13,15 @@ function finishCel(src,figure=false){
    if(figure&&(solid(x+1,y)||solid(x-1,y)||solid(x,y-1)||solid(x,y+1)))out.set([8,8,17,255],i)
    continue
   }
-  out[i+3]=255
+  out[i+3]=flightHull?Math.round(255*smooth((base[i+3]-113)/102)):255
   const rim=!solid(x,y-1)||!solid(x-1,y)
   for(let j=0;j<3;j++){
+   // Flying hulls get their rim from the scene lights.
+   if(flightHull){
+    const tone=(base[i+j]-90)*1.045+90
+    out[i+j]=Math.round((rim?tone*.94+[5,7,10][j]:tone)/8)*8
+    continue
+   }
    const tone=(base[i+j]-90)*1.14+90
    out[i+j]=rim?tone*.8+[figure?104:63,figure?60:36,24][j]:Math.round(tone/8)*8
   }
@@ -121,13 +127,13 @@ const assetsReady=Promise.all([
 ]).then(([spark,wave,jet,plasma,smoke,airburst,burst,debris,shock,shield,wake,frames,capsules,marines,infantry,spire,[hero],remnants,crests,scouts,waving,ships])=>{
  fx.ships=ships
  fx.waveguard=waving.map(src=>finishCel(src,true))
- fx.hero=finishCel(hero)
+ fx.hero=finishCel(hero,false,true)
  Object.assign(fx,{plumes:jet.map(enginePlume),sidePlumes:plasma.map(enginePlume),scouts,crests,spark,wave,airburst,remnants,spire,jet,plasma,smoke,puffs:smoke.map(smokePuff),burst,debris,shock,shield,wake})
  fx.ion=burst.slice(0,24).map(src=>ionCel(src,false))
  fx.volt=burst.slice(0,24).map(src=>ionCel(src,true))
  // Cache only poses seen on screen, sharing prepared source pixels.
  const palette=(sheet,figure=false)=>{
-  const originals=sheet.map(src=>finishCel(src,figure))
+  const originals=sheet.map(src=>finishCel(src,figure,sheet===frames))
   return i=>{
    const out=[]
    originals.forEach((src,k)=>Object.defineProperty(out,k,{configurable:true,get(){

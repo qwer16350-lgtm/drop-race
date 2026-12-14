@@ -106,14 +106,21 @@ function title(t){
  }
  c.restore()
  glow(363,148,83,'#72caff63')
- pod(573+8*drift,128+14*drift+sin(t)*2,.67,-.55,t,1)
- pod(352-9*drift,254-15*drift+sin(t*.77)*3,.47,-.55,t,2)
+ // All three pods share the same planetary light and warm engine bounce.
+ function flyby(x,y,s,id,hero=false){
+  pod(x,y,s,-.55,t,id,hero?.65:1,hero?.22:0,0,id,hero)
+  const cel=hero?fx.hero:angles[0][0]
+  c.save()
+  c.translate(Math.round(x*2)/2,Math.round(y*2)/2)
+  c.rotate(-.55);c.scale(s,s)
+  rim(cel,-31,-36,62,72,1,-.26+drift*.32,sunLight,.58)
+  rim(cel,-31,-36,62,72,-.8,-1,fireLight,.38)
+  c.restore()
+ }
+ flyby(573+8*drift,128+14*drift+sin(t)*2,.67,1)
+ flyby(352-9*drift,254-15*drift+sin(t*.77)*3,.47,2)
  const hx=451+sin(t*.51)*4,hy=179+cos(t*.68)*4
- pod(hx,hy,2.95,-.55,t,0,.65,.22,0,0,true)
- c.save();c.translate(Math.round(hx*2)/2,Math.round(hy*2)/2);c.rotate(-.55)
- rim(fx.hero,-91.45,-106.2,182.9,212.4,1,-.26+drift*.32,sunLight,.83)
- rim(fx.hero,-91.45,-106.2,182.9,212.4,-.8,-1,fireLight,.52)
- c.restore()
+ flyby(hx,hy,2.95,0,true)
  glint(hx-52,hy-86,74,fireLight,.42+.09*sin(t*3))
  gradeScene()
  crest(159,30,106)
