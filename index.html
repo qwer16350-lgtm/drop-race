@@ -1,0 +1,45 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DROP RACE · COMPOUND</title>
+<style>
+@font-face{font-family:arcade;src:url(files/jersey-10-latin-400-normal.woff2);size-adjust:150%;unicode-range:U+0021-007E}
+@font-face{font-family:herald;src:url(files/jacquard-12-latin-400-normal.woff2)}
+@font-face{font-family:g;src:url(Galmuri11-Bold.woff2)}
+@font-face{font-family:vox;src:url(Galmuri11.woff2)}
+@font-face{font-family:formal;src:url(Galmuri14.woff2)}
+*{box-sizing:border-box}body{margin:0;height:100dvh;display:grid;place-items:center;background:#03060d;color:ivory;font-family:arcade,g;line-height:1.4}
+main{width:min(100vw,177.7778dvh);aspect-ratio:16/9;position:relative;container-type:inline-size;overflow:hidden}
+canvas{width:100%;height:100%;image-rendering:auto}
+[hidden]{display:none!important}
+button,textarea{font:inherit;color:inherit;border:0}
+button{position:relative;isolation:isolate;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:1cqw;height:4.8cqw;background:#849bb4;color:#e4ecfd;font-size:1.72cqw;letter-spacing:.15cqw;clip-path:polygon(.85cqw 0,100% 0,100% calc(100% - .85cqw),calc(100% - .85cqw) 100%,0 100%,0 .85cqw)}
+button:before{content:"";position:absolute;inset:.15cqw;clip-path:inherit;background:linear-gradient(#23334c,#10192b);box-shadow:inset 0 -.32cqw #070e1a;z-index:-1}
+button:hover,button:focus-visible{filter:brightness(1.22);background:white}
+button:active{translate:0 .16cqw}
+button:disabled{filter:grayscale(1);opacity:.55}
+.primary{background:#ffe1a1;color:#271708;text-shadow:0 .12cqw #ffdb8f}
+.primary:before{background:linear-gradient(#ffda83,#ffb640 55%,#f39b29);box-shadow:inset 0 -.34cqw #b85b1f,inset 0 .17cqw #fff3bf}
+#menu{position:absolute;left:7.65%;top:62%;width:34.38%;display:grid;gap:1.05cqw;filter:drop-shadow(0 .4cqw .3cqw #020510)}
+#start{height:5.9cqw;font-size:2.12cqw;letter-spacing:.28cqw}
+#start:after{content:"";position:absolute;right:1.8cqw;width:1.8cqw;height:1.45cqw;background:#65320e;clip-path:polygon(0 0,32% 0,58% 50%,32% 100%,0 100%,26% 50%,0 0,42% 0,74% 0,100% 50%,74% 100%,42% 100%,68% 50%,42% 0)}
+#edit small{color:#ffcf7e;font-size:1.48cqw}
+#edit small:empty{display:none}
+#config{position:absolute;inset:7% 28%;padding:2.5cqw;background:linear-gradient(135deg,#19283e,#090f1c);border:.16cqw solid #bc955f;box-shadow:inset 0 0 0 .42cqw #090f1c,0 0 0 100vw #030915e8;color:#ffe1a6;font-size:2cqw;display:flex;flex-direction:column;gap:1.45cqw}
+#config header,#config footer{display:flex;align-items:center;justify-content:space-between;gap:1.2cqw}
+#config button{flex:1}
+#count{color:#a7c1d8;font-size:1.55cqw}
+textarea{width:100%;flex:1;min-height:0;resize:none;line-height:1.65;font-family:arcade,vox;font-size:1.55cqw;background:#060c16;color:#ebf4ff;padding:1.3cqw;border:.12cqw solid #3e5065;outline-color:#e9b364;scrollbar-color:#536989 #070d17}
+#again,#exportShot{position:absolute;bottom:6.5%;min-width:21cqw}
+#again{right:51%}#exportShot{left:51%}
+#sound{position:absolute;right:3.4%;bottom:2.8%;width:4.4cqw;height:3.8cqw;color:#fcda90}
+#menu[hidden]~#sound{bottom:.7%;right:1.4%}
+#sound svg{width:2.1cqw;fill:currentColor}
+#sound[aria-pressed=false] .waves,#sound[aria-pressed=true] .mute{display:none}
+#nameMode{position:absolute;left:16.40625%;top:1.94444%;height:5.55556%;width:12.8125%;opacity:0}
+</style>
+<main><canvas id="scene" width="1280" height="720"></canvas>
+<div id="menu"><button id="start" class="primary"><span>시연 시작</span></button><button id="edit">명단 입력<small></small></button></div>
+<section hidden id="config"><header>강하 명단 <span id="count"></span></header><textarea id="names" aria-label="참가자 명단"></textarea>
+<footer><button id="cancel">취소</button><button class="primary" id="save">명단 적용</button></footer></section>
+<button id="exportShot" hidden>&#44208;&#44284; &#51200;&#51109;</button><button id="again" hidden class="primary">다시 추첨하기</button><button id="sound" aria-label="소리" aria-pressed="true"><svg viewBox="0 0 20 16" aria-hidden="true"><path d="M1 5h4V3h2V1h3v14H7v-2H5v-2H1z"/><path class="waves" d="M12 5h2v6h-2zM15 2h2v2h-2zM17 4h2v8h-2zM15 12h2v2h-2z"/><path class="mute" d="M12 5h2v2h-2zM14 7h2v2h-2zM16 9h2v2h-2zM16 5h2v2h-2zM12 9h2v2h-2z"/></svg></button>
+<button hidden id="nameMode" title="이름 표시 전환 (N)">이름 · 자동</button></main><script src="art.js"></script><script src="sprites.js"></script><script src="breakup.js"></script><script src="broadcast.js"></script><script src="threats.js"></script><script src="director.js"></script><script src="inferno.js"></script><script src="hive.js"></script><script src="weather.js"></script><script src="console.js"></script><script src="hud.js"></script><script src="music.js"></script><script src="lighting.js"></script><script src="game.js"></script><script src="deck.js"></script><script src="finish.js"></script></html>
+
