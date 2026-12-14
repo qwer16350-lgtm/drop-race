@@ -22,6 +22,7 @@ start.onclick=()=>{
  seed=1+crypto.getRandomValues(new Uint32Array(1))[0]%2147483646
  const colors=drawOrder(fleet.map((_,i)=>i).slice(0,(roster.length||demo.length)))
  race=drawOrder(roster.length?roster:demo).map((name,i)=>({name,id:i,phase:rand()*6,color:colors[i]}))
+ launchOrder=drawOrder(race)
  planFlight()
  planRadio()
  startMix()
@@ -129,19 +130,24 @@ function title(t){
  c.fillText('비공식 팬게임   ·   Warhammer 40,000 © Games Workshop Limited',320,344,510)
  c.restore()
 }
+let launchOrder=[]
 function intro(t){
  let z=smooth(t/10),x=480+142*z,y=222+171*z,r=132+400*z
  orbit(t,x,y,r)
- for(let a of field){
- let u=(a.x+t*(.084+.038*a.s))%1,ax=435+(a.s-.5)*86,ay=203+(a.y-.5)*148
- let dx=530+(a.s-.5)*114,dy=182-(a.y-.5)*163
- let size=(.053+.38*a.s*a.s)*(1-u*.81)*(1+z*1.4)
- c.globalAlpha=1-smooth((u-.89)/.11)
- pod(ax-dx*(1-u)+z*(a.y-.5)*300,ay-dy*(1-u)+z*105,size,-Math.atan2(dx,dy),t,a.i)
- c.globalAlpha=1}
- for(let i=0;i<3;i++){
- let u=(t-2.8-i*1.42)/3.8
- if(u>0&&u<1){let v=1-(1-u)**2;pod(-140+640*v,-70+v*(268+52*i),.13+3.4*(1-v)**1.6,-1.1+.08*i,t,i)}}
+ // One trajectory per entrant. The foreground passes are drawn from the same fleet.
+ const count=launchOrder.length
+ for(let k=count-1;k>=0;k--){
+  const a=launchOrder[k],theta=2.399963*k+.24+.14*sin(a.phase)
+  const depth=sqrt((k+.65)/count),spread=14+224*depth
+  const pass=k<3&&!calm.matches?Math.exp(-(((t-2.1-k*2.4)/.95)**2)):0
+  const travel=.06+.82*(t/10)**1.4+.065*sin(a.phase)
+  const rush=calm.matches?0:sin(a.phase+t*.41)*(1-depth)*.28
+  const dx=cos(theta)*spread,dy=sin(theta)*spread*.52
+  const px=241+218*travel+dx*(1-.29*travel)+rush*138+pass*105*(t-2.1-k*2.4)
+  const py=159+77*travel+dy*(1-.28*travel)+rush*96+pass*57*(t-2.1-k*2.4)
+  const scale=(.081+.26*(1-depth)+.6/sqrt(count))*(1-.47*travel)+pass*1.48
+  pod(px,py,scale,-.96+.33*travel+.12*cos(theta),t,a.color,.86,0,0,a.id)
+ }
  gradeScene()
  box(0,0,640,28,'#03050c');box(0,332,640,28,'#03050c')
  openingRadio(t)

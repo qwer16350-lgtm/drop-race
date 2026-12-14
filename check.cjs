@@ -1,6 +1,6 @@
 const {chromium}=require('playwright'),fs=require('fs')
 ;(async()=>{
-for(const name of ['marine','infantry','pod','flight','spire','hero','remnants','crest','scout','waveguard']){
+for(const name of ['marine','infantry','pod','flight','spire','hero','remnants','crest','scout','waveguard','fleet']){
  const src=fs.readFileSync('art/'+name+'.aseprite')
  const frames=src.readUInt16LE(6),width=src.readUInt16LE(8),height=src.readUInt16LE(10)
  let pos=128
@@ -75,6 +75,16 @@ console.log(await p.evaluate(()=>{
  for(const font of ['arcade','g','vox','formal','herald'])if(!document.fonts.check('11px '+font,'ABC강하'))throw Error(font)
  for(let len of [3,4,10,170,200]){
   race=Array.from({length:len},(_,id)=>({...race[id%race.length],id,phase:rand()*6}))
+  launchOrder=drawOrder(race)
+  const originalPod=pod
+  try{
+   for(const t of [0,2.1,4.5,6.9,9]){
+    const ids=[]
+    pod=(...args)=>ids.push(args[9])
+    intro(t)
+    if(ids.length!==len||new Set(ids).size!==len)throw Error('intro count')
+   }
+  }finally{pod=originalPod}
   planFlight()
   planRadio()
   if(len===200){

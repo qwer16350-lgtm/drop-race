@@ -2,7 +2,7 @@ const fs=require('fs')
 let src=fs.readFileSync('index.html','utf8')
  .replace(/url\(([^)]+\.woff2)\)/g,(_,path)=>'url(data:font/woff2;base64,'+fs.readFileSync(path).toString('base64')+')')
  .replace(/<script src="([^"]+)"><\/script>/g,(_,path)=>'<script>'+fs.readFileSync(path,'utf8')+'</script>')
-src=src.replace(/art\/(flight|pod|marine|infantry|spire|hero|remnants|crest|scout|waveguard)\.png/g,file=>'data:image/png;base64,'+fs.readFileSync(file).toString('base64'))
+src=src.replace(/art\/(flight|pod|marine|infantry|spire|hero|remnants|crest|scout|waveguard|fleet)\.png/g,file=>'data:image/png;base64,'+fs.readFileSync(file).toString('base64'))
 src=src.replace(/fx\/[a-z]+-up\.png/g,file=>'data:image/png;base64,'+fs.readFileSync(file).toString('base64'))
 fs.writeFileSync('DropRace.html',src+'<!--'+['LICENSE.txt','files/jersey-10-OFL.txt','files/jacquard-12-OFL.txt','fx/credits.txt','fx/LICENSE.txt'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+'-->')
 

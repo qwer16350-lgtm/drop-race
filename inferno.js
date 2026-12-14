@@ -1,17 +1,22 @@
 // One looping atlas for the whole district. Lower samples feed the rising plume.
 const fireFrames=Array.from({length:48},(_,i)=>{
- const g=layer(48,88),u=i/48
+ const g=layer(48,104),u=i/48
  const fire=['#bc34128a','#f53a0dce','#ff6a16','#ffad23','#ffe068','#fff6bf']
  const smoke=['#17132127','#231c3080','#211d30c0','#3d303efa','#60414b','#995044']
- for(let y=0;y<88;y++){
-  const h=(87-y)/87
+ for(let y=0;y<104;y++){
+  const h=max(0,(87-y)/87)
   for(let x=0;x<48;x++){
    const noise=(sx,sy)=>n(sx,sy+u*6)*(1-smooth(u))+n(sx,sy+(u-1)*6)*smooth(u)
    const w=noise(x/11,y/13)
    const f=noise(x/6+w,y/7+w*2)
    const d=abs(x-16-14*h*h-9*(w-.5))/(11+11*h)
+   // Let the fire taper into staggered, charred seams below the window.
+   const root=87+11*(1-d)+7*(noise(x/3,6)-.5)+3*sin(x*1.72)
+   const fade=smooth((root-y)/9)
+   if(!fade)continue
+   g.globalAlpha=fade
    const v=.6*w+.4*f-d*.58
-   const heat=.65*f+.35*w+.3-1.26*h-d*.64
+   const heat=.65*f+.35*w+.3-1.26*h-d*.64-max(0,y-84)*.044
    const k=floor((v-.02-.56*smooth((h-.58)/.42))*8)
    if(k>=0)box(x,y,1,1,smoke[min(5,k+floor(3*(1-h)**6))],g)
    if(heat>.2&&h<.6)box(x,y,1,1,fire[min(5,floor((heat-.2)*8))],g)
@@ -24,8 +29,8 @@ function burn(x,y,s,phase,t){
  if(x<-80||x>710||y<0)return
  const f=floor(t*16+phase)%48
  glow(x,y-6*s,46*s,'#ff4b0ca6')
- c.drawImage(fireFrames[f],floor(x-16*s),floor(y-87*s),48*s,88*s)
- c.drawImage(fireFrames[(f+17)%48],floor(x-16*s),floor(y-48*s),24*s,48*s)
+ c.drawImage(fireFrames[f],floor(x-16*s),floor(y-87*s),48*s,104*s)
+ c.drawImage(fireFrames[(f+17)%48],floor(x-10*s),floor(y-46*s),24*s,57*s)
  glow(x,y,17*s,f%7<4?'#ff9f2184':'#ff63117a')
  for(let i=0;i<7;i++){
   const age=(t*(.43+i*.048)+phase+i*.382)%1

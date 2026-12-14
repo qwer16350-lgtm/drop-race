@@ -70,7 +70,7 @@ function skyRun(t,cam){
  atmosphere(t,cam)
  fogBanks(t,cam)
  const city=smooth((t-51)/28)
- distantFleet(t,city,cam)
+ distantFleet(t,cam)
  for(let j=0;j<3;j++){
   const z=1+.025*(cam.zoom-1)*(1+j)
   let y=360-(city*(388+j*21))+j*30
@@ -94,51 +94,30 @@ function skyRun(t,cam){
  }
 }
 
-// Tiny windows and deck ribs merge at distance. Bake focus only once.
-const flotilla=[]
-function cruiser(depth){
- const b=layer(200,74),ink='#191e32',steel='#464056',rim='#967177'
- const rect=(x,y,w,h,color)=>box(x,y,w,h,color,b)
- const shape=(col,...xy)=>poly(col,xy,b)
- for(let i=0;i<3;i++){
-  const y=34+i*6
-  glow(21,y,16,'#ff7c4cac',b)
-  shape('#ff905995',0,y,28,y-2,28,y+2)
-  rect(21,y-2,22,5,ink);rect(20,y-1,4,3,'#ffdb9c')
- }
- shape(ink,26,30,65,30,76,34,132,33,157,27,185,35,171,49,102,49,87,56,48,50,30,45)
- shape(steel,29,30,56,23,70,32,134,32,149,28,138,39,35,39)
- shape('#685161',145,30,157,26,186,35,157,37,146,44)
- shape(ink,157,37,186,35,168,44,154,48)
- rect(156,27,4,18,rim);rect(161,37,13,1,'#e59762')
- for(const [x,h,w] of [[38,13,7],[51,23,6],[61,18,10],[76,10,5],[98,8,4],[126,13,5]]){
-  rect(x,34-h,w,h,ink);rect(x+1,34-h,2,h-3,steel)
-  rect(x-2,36-h,w+4,3,ink);rect(x-1,36-h,w+2,1,rim)
-  rect(x+2,27-h,1,8,ink);rect(x+2,26-h,1,1,'#ffa567')
- }
- for(let j=0;j<14;j++){
-  const x=41+j*8
-  rect(x,37,6,10,ink);rect(x,36,6,1,rim)
-  rect(x+1,39,2,7,steel);rect(x+2,49,2,2+j%3,ink)
-  for(let k=0;k<3;k++)if((j+k)%4)rect(x+3+k*2,41+(j%2),1,2,'#ffd48a')
-  if(j%3===0){rect(x,30,5,4,ink);rect(x+4,31,6,1,ink)}
- }
- rect(64,57,1,8,ink);rect(90,53,2,7,ink)
- glow(54,15,6,'#fa5544ad',b)
- const out=layer(200,74)
- out.filter='blur('+(0.55+depth*.52)+'px)'
- out.drawImage(b.canvas,0,0)
- return out.canvas
-}
-function distantFleet(t,city,cam){
- if(city<=0)return
- c.save();c.imageSmoothingEnabled=true
- for(let i=2;i>=0;i--){
-  const scale=.93-i*.2
-  const x=126+i*204+(t-65)*(i===1?-1.5:1.9)-Math.tanh(cam.x/450)*18*scale
-  const y=288-i*48-city*(218-i*42)
-  c.globalAlpha=(.95-i*.14)*smooth(city*3.7)
-  c.drawImage(flotilla[i]??=cruiser(i),x-100*scale,y-37*scale,200*scale,74*scale)
+// Composite the two Aseprite hulls before the skyline. Diffusion is baked per distance.
+const convoy=[
+ {type:1,at:47,duration:22,x:420,drift:89,width:143,blur:1.45,alpha:.64},
+ {type:0,at:52,duration:19,x:116,drift:101,width:266,blur:.84,alpha:.92},
+ {type:1,at:56,duration:21,x:338,drift:156,width:192,blur:1.05,alpha:.82}
+]
+function distantFleet(t,cam){
+ c.save()
+ c.imageSmoothingEnabled=true
+ for(const ship of convoy){
+  const {type,at,duration,x,drift,width,blur,alpha}=ship
+  const u=(t-at)/duration
+  if(u<=0||u>=1)continue
+  if(!ship.plate){
+   const b=layer(320,80)
+   b.filter='blur('+blur+'px)'
+   b.drawImage(fx.ships[type],0,0)
+   ship.plate=b.canvas
+  }
+  const h=width/4
+  const cy=360+h/2-(360+h)*(.78*u+.22*u*u)
+  const cx=x+drift*u-Math.tanh(cam.x/480)*width*.055
+  c.globalAlpha=alpha
+  c.drawImage(ship.plate,cx-width/2,cy-h/2,width,h)
  }
  c.restore()
 }
