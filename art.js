@@ -1,4 +1,5 @@
-const c=scene.getContext('2d'),{sin,cos,sqrt,floor,PI,abs,min,max}=Math
+let c=scene.getContext('2d')
+const {sin,cos,sqrt,floor,PI,abs,min,max}=Math
 let renderScale=2
 c.scale(renderScale,renderScale);c.imageSmoothingEnabled=false
 const sat=x=>min(1,max(0,x)),smooth=x=>sat(x)**2*(3-2*sat(x))
@@ -103,7 +104,7 @@ function shutter(cel,w,h,dx,dy,stationary=false){
   return
  }
  const opacity=c.globalAlpha
- if(h<22){
+ if(h<22||c===defocused){
   const samples=min(6,Math.ceil(distance*1.6))
   for(let j=samples;j>0;j--){
    const u=j/(samples+.5)

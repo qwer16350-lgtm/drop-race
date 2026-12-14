@@ -24,6 +24,7 @@ p.on('pageerror',err=>errors.push(err.message))
 await p.goto(require('url').pathToFileURL(__dirname+'/DropRace.html').href)
 await p.evaluate(()=>Promise.all([assetsReady,document.fonts.ready]))
 await p.evaluate(()=>{
+ if(samples.size!==25)throw Error('sample decoding '+samples.size)
  for(const f of [...fx.plumes,...fx.sidePlumes]){
   const {width:w,height:h}=f
   const pixels=f.getContext('2d').getImageData(0,h-1,w,1).data

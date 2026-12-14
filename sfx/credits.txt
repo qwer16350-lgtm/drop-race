@@ -1,0 +1,10 @@
+All effects CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
+Kenney - Sci-Fi Sounds (engine, thruster, door, computer, shield, lasers and explosions)
+https://kenney.nl/assets/sci-fi-sounds
+Kenney - Impact Sounds (footstep, metal and plate)
+https://kenney.nl/assets/impact-sounds
+Kenney samples converted from OGG to mono MP3. Original basenames retained.
+SlapAlert - wind, thunder, whoosh
+https://slapalert.com/sounds/wind
+https://slapalert.com/sounds/thunder
+https://slapalert.com/sounds/whoosh

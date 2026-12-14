@@ -42,15 +42,15 @@ function startMix(){
   horns=wave([0,1,.62,.44,.17,.21,.09,.07,.02])
   strings=wave([0,1,.21,.31,.08,.14,.05,.07,.05,.05,.03,.01])
  }
- function bed(freq,offset){
+ function bed(key,freq,offset){
   const src=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain()
-  src.buffer=noiseSample;src.loop=true
+  src.buffer=samples.get(key)||audio.createBuffer(1,44100,44100);src.loop=true
   filter.type='bandpass';filter.Q.value=.84;filter.frequency.value=freq
   gain.gain.value=0
   src.connect(filter).connect(gain).connect(mix);src.start(audio.currentTime,offset)
   return {src,gain:gain.gain,freq:filter.frequency}
  }
- wind=bed(940,0);rumble=bed(105,1.21)
+ wind=bed('wind',940,0);rumble=bed('spaceEngineLow_000',105,1.21)
 }
 function voice(hz,duration,level,timbre='sine',end=hz,attack=.015,pan=0,sweep=false){
  const now=audio.currentTime,g=audio.createGain()
@@ -91,34 +91,30 @@ function score(t,view){
  const close=cam?.u||0
  const cloudRush=cam?cloudDepth(t):0
  for(const [at] of radioTrack)if(crossing(at)&&at<79){
-  voice(3400,.073,.048,'air',1220,.002)
-  voice(930,.043,.018,'sine',730,.002)
+  effect('computerNoise_000',.035,0,1,.13)
  }
  if(t>94){stopMix();return}
  for(let i=0;i<min(3,floor(race.length/2));i++){
   if(crossing(3.15+i*1.42)){
-   voice(3800,1.04,.19,'air',370,.23,-.76,true)
-   voice(205,.9,.076,'triangle',62,.24,-.62,true)
+   effect('whoosh',.44,-.84,.84,1,true)
+   effect('spaceEngineLarge_000',.097,-.6,1+i*.04,1.2,true)
   }
  }
  if(crossing(79)){
   voice(112,2.85,.085,strings,104,.42,-.18)
   voice(165,2.76,.054,horns,156,.44,.20)
  }
- if(crossing(83.61))voice(2750,1.78,.022,'sine',2470,.09)
- for(const [j,at] of [84.12,84.59,85.06,85.44].entries())if(crossing(at)){
-  voice(1200,.19,.057/(1+j*.6),'triangle',780,.003,.3)
-  voice(470,.1,.085/(1+j*.6),'air',120,.004)
- }
+ for(const [j,at] of [84.12,84.59,85.06,85.44].entries())if(crossing(at))
+  effect('impactMetal_light_00'+j%2,.19/(1+j*.6),.32,1.2-j*.08)
  for(const [j,at] of [90,90.43,90.86].entries())if(crossing(at)){
   const root=[147,196,294][j]
   voice(root,.94,.093,horns)
   voice(root*1.5,1.13,.067,strings)
   voice(146,.48,.18,'sine',44,.003)
  }
- wind.gain.setTargetAtTime(cam?.067+.076*t/79+.12*cloudRush:t>=79&&t<90?.047:0,now,.14)
+ wind.gain.setTargetAtTime(cam?.21+.12*t/79+.22*cloudRush:t>=79&&t<90?.14:0,now,.14)
  wind.freq.setTargetAtTime(510+t*12+close*650-420*cloudRush+860*smooth((t-19)/8)*(1-smooth((t-35)/6)),now,.12)
- rumble.gain.setTargetAtTime(cam?.14+.44*close:t>=79&&t<90?.082:0,now,.14)
+ rumble.gain.setTargetAtTime(cam?.056+.085*close:t>=79&&t<90?.024:0,now,.14)
  if(t<79&&floor(t*4)>floor(last*4)){
   const beat=floor(t*4),bar=floor(beat/16)%8
   const root=[73.42,73.42,58.27,65.41,73.42,87.31,58.27,55][bar]
@@ -142,88 +138,61 @@ function score(t,view){
    voice(f,.95,.054,horns,f,.10)
   }
  }
- for(const cut of cuts)if(crossing(cut.at-.4)){
-  voice(2600,1.15,.35,'air',210,.38,.73,true)
-  voice(199,1.03,.084,strings,56,.36,.72,true)
- }
+ for(const cut of cuts)if(crossing(cut.at-.4))
+  effect('whoosh',.48,.82,.78,1.1,true)
  if(cam){
-  for(let eventIndex=eventStart(barrage,last);eventIndex<barrage.length;eventIndex++){
-   const e=barrage[eventIndex]
+  for(let k=eventStart(barrage,last);k<barrage.length;k++){
+   const e=barrage[k]
    if(e.at>t)break
    if(!e.sound||!crossing(e.at))continue
    const pan=(e.x-320)/450
-   if(e.z===2){
-    voice(6300,.068,.13,'air',830,.002,pan)
-    voice(1100,.7,.17,'air',72,.012,pan)
-   }
-   else{
-    voice(930,.21,.028,'triangle',132,.009,pan)
-    voice(1750,.32,.069,'air',240,.036,pan)
-   }
+   if(e.z===2)effect('thunder',.12,pan,1.18,.68)
+   else effect((e.heavy?'laserLarge_00':'laserSmall_00')+k%2,e.heavy?.085:.056,pan,.83+.08*(k%4))
   }
-  for(let eventIndex=eventStart(contacts,last);eventIndex<contacts.length;eventIndex++){
-   const e=contacts[eventIndex]
+  for(let k=eventStart(contacts,last);k<contacts.length;k++){
+   const e=contacts[k]
    if(e.at>t)break
    if(!crossing(e.at))continue
    const p=contactPose(e,e.at,cam)
    if(p.x<0||p.x>640||p.y<33||p.y>326)continue
-   const level=(e.fatal?.082:.036)*(.34+min(1,p.s))
-   const pan=(p.x-320)/470
-   if(e.zone===2){
-    voice(5800,.16,level*3,'air',480,.005,pan)
-    voice(135,.58,level*2,'sine',33)
-   }else if(e.zone===1&&e.fatal)voice(3300,.38,level*3,'air',350)
-   else voice([465,1230,0,925,1420][e.zone],.25,level,'triangle',91,.009,pan)
+   const level=(e.fatal?.20:.095)*(.34+min(1,p.s)),pan=(p.x-320)/470
+   if(e.zone===2)effect('thunder',level,pan,1.06,1.3)
+   else if(e.zone===1)effect('impactMetal_heavy_001',level,pan,.72)
+   else effect('forceField_000',level*.53,pan,1.3,.47)
   }
   for(let i=3;i<race.length;i++){
    const at=breakTime(i,race.length)
    if(at<=last)break
-   if(!crossing(at))continue
+   if(at>t)continue
    const a=position(race[i],at,cam)
    const volume=abs(a.x-320)<340&&abs(a.y-180)<180?.48+min(.8,a.s):.13
-   voice(162,.53,.16*volume,'sine',27)
-   voice(760+min(1.2,a.s)*2340,.74,.32*volume,'air',96,.007,max(-.84,min(.84,(a.x-320)/400)))
-   for(const f of [673,947,1441])voice(f,.31,.019*volume,'triangle',f*.85)
+   const pan=max(-.84,min(.84,(a.x-320)/400))
+   effect('explosionCrunch_00'+i%2,.18*volume,pan,.85+.065*(i%5))
+   effect('lowFrequency_explosion_001',.15*volume,pan*.42,.95)
   }
-  for(const e of flak)if(crossing(e.at-.25))voice(2400,.54,.2,'air',260,.21,.52*e.side)
-  for(const cue of [39.6,43.1,46.5,49])if(crossing(cue))voice(580,1.55,.45,'air',53)
+  for(const e of flak)if(crossing(e.at-.25))effect('laserLarge_001',.14,.52*e.side,.67)
+  for(const cue of [39.6,43.1,46.5,49])if(crossing(cue))effect('thunder',.39,0,.9,3)
  }
  for(const [i,cue] of [82.5,83.02,83.54].entries()){
   const pan=[0,-.54,.54][i]
-  // Hydraulic travel followed by the latch, then two armoured footfalls.
-  if(crossing(cue+1.08)){
-   voice(430,.65,.115,'air',2350,.12,pan)
-   voice(96,.68,.044,'triangle',175,.18,pan)
-  }
-  if(crossing(cue+1.72)){
-   voice(128,.36,.12,'sine',45,.003,pan)
-   voice(2480,.19,.145,'air',390,.003,pan)
-   voice(620,.45,.022,'triangle',585,.005,pan)
-  }
-  for(const step of [.25,.5,.75,1])if(crossing(cue+1.72+1.06*step)){
-   const level=.064+.063*step
-   voice(110,.27,level,'sine',49,.004,pan)
-   voice(1980,.13,level*.62,'air',212,.004,pan)
-  }
-  if(crossing(cue-.32))voice(480,.33,.26,'air',4300,.26,pan)
+  if(crossing(cue-.37))effect('whoosh',.55,pan,1.2)
   if(crossing(cue)){
-   voice(5500,.16,.48,'air',520,.002,pan)
-   voice(167,.48,.47,'sine',34,.004)
-   voice(295,.86,.59,'air',49,.006,pan)
-   voice(64,1.28,.31,'sine',29,.014)
+   effect('lowFrequency_explosion_000',.64,pan*.5,.87)
+   effect('impactPlate_heavy_001',.49,pan,.59)
+   effect('explosionCrunch_000',.39,pan,.76+i*.06)
   }
-  for(let j=0;j<7;j++)if(crossing(cue+.12+j*.083)){
-   voice(1540+j*331,.12,.088/(1+j*.24),'air',390,.003,pan)
-   voice(220+j*42,.085,.038,'triangle',97,.002,pan)
+  for(let j=0;j<6;j++)if(crossing(cue+.12+j*.092))
+   effect('impactMetal_light_00'+j%2,.23/(1+j*.41),pan,.9+.11*j)
+  if(crossing(cue+1.08))effect('doorOpen_000',.26,pan,.82)
+  if(crossing(cue+1.72))effect('impactPlate_heavy_000',.37,pan,.8)
+  for(let j=1;j<=4;j++)if(crossing(cue+1.72+1.06*j/4)){
+   effect('footstep_concrete_00'+j%2,.23+.05*j,pan,.66)
+   effect('impactMetal_heavy_00'+j%2,.16+.02*j,pan,.58)
   }
  }
- for(const cue of [0,9.2,90]){
-  if(crossing(cue)){
-   voice(145,1.54,.31,'sine',30)
-   voice(cue>80?2600:970,1.7,.62,'air',104)
-  }
- }
- for(const cue of [83.58,84.10,84.62])if(crossing(cue)){voice(860,.55,.11,'air',233);voice(320,.18,.06,'triangle',92,.003);voice(1450,.24,.023,'sine',1260,.002)}
+ if(crossing(0))effect('thrusterFire_000',.27,0,.94,2.9)
+ if(crossing(9.2))effect('thrusterFire_000',.32,0,1.16,1.86)
+ if(crossing(90))effect('lowFrequency_explosion_001',.35)
  if(t>=90&&t<92&&floor(t*4)>floor(last*4)){
   const f=[294,370,440,587,440,587,740,880][floor(t*4)%8]
   voice(f,.84,.108,horns,f,.015,-.24);voice(f/2,.74,.08,strings,f/2,.015,.24)

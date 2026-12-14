@@ -117,7 +117,7 @@ const assetsReady=Promise.all([
  readStrip('fx/fireball-up.png',36),readStrip('fx/meteor-up.png',11),readStrip('fx/rocket-up.png',36),
  readStrip('fx/airburst-up.png',19),readStrip('fx/burst-up.png',36),readStrip('fx/debris-up.png',36),readStrip('fx/shock-up.png',30),
  readStrip('fx/shield-up.png',24),readStrip('fx/wake-up.png',24),
- readStrip('art/flight.png',15),readStrip('art/pod.png',9),readStrip('art/marine.png',4),readStrip('art/infantry.png',2),readStrip('art/spire.png',12),readStrip('art/hero.png',1),readStrip('art/remnants.png',6),readStrip('art/crest.png',3),readStrip('art/scout.png',6),readStrip('art/waveguard.png',8),readStrip('art/fleet.png',2)
+ readStrip('art/flight.png',15),readStrip('art/pod.png',9),readStrip('art/marine.png',4),readStrip('art/infantry.png',2),readStrip('art/spire.png',12),readStrip('art/hero.png',1),readStrip('art/remnants.png',6),readStrip('art/crest.png',3),readStrip('art/scout.png',6),readStrip('art/waveguard.png',8),readStrip('art/fleet.png',2),soundReady
 ]).then(([spark,wave,jet,plasma,smoke,airburst,burst,debris,shock,shield,wake,frames,capsules,marines,infantry,spire,[hero],remnants,crests,scouts,waving,ships])=>{
  fx.ships=ships
  fx.waveguard=waving.map(src=>finishCel(src,true))

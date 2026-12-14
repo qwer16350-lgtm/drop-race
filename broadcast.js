@@ -100,7 +100,7 @@ function camera(t){
  const subject=cut.transfer&&dt< -1.27?rival:t<breakTime(hero,race.length)?hero:rival
  return {zoom,x:wide.x+(x-wide.x)*w,y:wide.y+(y-wide.y)*w,cut,u,subject}
 }
-// Same-size exposure buffer. Never enlarge a low-resolution copy of the scene.
+// Keep the foreground at display resolution. Only prefilter defocused backgrounds.
 const lens=layer(scene.width,scene.height)
 function syncResolution(){
  const density=scene.getBoundingClientRect().width*devicePixelRatio/640
@@ -114,13 +114,22 @@ function syncResolution(){
 syncResolution()
 new ResizeObserver(syncResolution).observe(scene)
 window.addEventListener('resize',syncResolution)
+const defocused=layer(640,360),softBackground=layer(640,360)
 function soften(radius){
  if(radius<.12||calm.matches)return
- lens.drawImage(scene,0,0)
  c.save()
  c.resetTransform()
- c.filter='blur('+(radius*renderScale/2).toFixed(2)+'px)'
- c.drawImage(lens.canvas,0,0)
+ if(radius<1.35){
+  lens.drawImage(scene,0,0)
+  c.filter='blur('+(radius*renderScale/2).toFixed(2)+'px)'
+  c.drawImage(lens.canvas,0,0)
+ }else{
+  softBackground.clearRect(0,0,640,360)
+  softBackground.filter='blur('+sqrt(radius*radius*.25-.14).toFixed(2)+'px)'
+  softBackground.drawImage(defocused.canvas,0,0)
+  c.imageSmoothingEnabled=true
+  c.drawImage(softBackground.canvas,0,0,scene.width,scene.height)
+ }
  c.restore()
 }
 function focalPlane(t,cam){
@@ -147,30 +156,37 @@ function subjectRadius(t,cam,focus){
  // Isolate the entire hull and its exhaust on transparent pixels. The lens
  // never blurs a composite containing both the subject and the city.
 const focalBuffer=layer(scene.width,scene.height)
-function subjectPass(radius,draw){
+function subjectPass(radius,pod,draw){
  if(radius<.12){draw();return}
- lens.drawImage(scene,0,0)
- c.save();c.resetTransform();c.clearRect(0,0,scene.width,scene.height);c.restore()
- draw()
- // Interpolate neighbouring optical radii instead of stepping from sharp
- // directly into a browser-selected filter kernel on the tiny moving hull.
- if(focalBuffer.canvas.width!==scene.width){
+ // Restrict both focus taps to a padded region including engine plume and sparks.
+ const {x,y,s}=pod,d=renderScale
+ const margin=34+s*132
+ const l=max(0,floor((x-margin)*d)),top=max(0,floor((y-46-310*s)*d))
+ const w=min(scene.width,Math.ceil((x+margin)*d))-l
+ const h=min(scene.height,Math.ceil((y+margin)*d))-top
+ if(w<=0||h<=0){draw();return}
+ if(focalBuffer.canvas.width!==scene.width||focalBuffer.canvas.height!==scene.height){
   focalBuffer.canvas.width=scene.width;focalBuffer.canvas.height=scene.height
  }
- focalBuffer.clearRect(0,0,scene.width,scene.height)
+ const rect=[l,top,w,h,l,top,w,h]
+ lens.drawImage(scene,...rect)
+ c.save();c.resetTransform();c.clearRect(l,top,w,h);c.restore()
+ draw()
+ focalBuffer.clearRect(l,top,w,h)
  focalBuffer.save()
  focalBuffer.globalCompositeOperation='lighter'
- const r=radius*renderScale/2
- const high=Math.ceil(r),mix=r-high+1
+ const r=radius*d/2,high=Math.ceil(r),mix=r-high+1
  for(const [px,weight] of [[high-1,1-mix],[high,mix]]){
   if(weight<.001)continue
   focalBuffer.globalAlpha=weight
   focalBuffer.filter=px?'blur('+px+'px)':'none'
-  focalBuffer.drawImage(scene,0,0)
+  focalBuffer.drawImage(scene,...rect)
  }
  focalBuffer.restore()
- lens.drawImage(focalBuffer.canvas,0,0)
- c.save();c.resetTransform();c.drawImage(lens.canvas,0,0);c.restore()
+ c.save();c.resetTransform()
+ c.drawImage(lens.canvas,...rect)
+ c.drawImage(focalBuffer.canvas,...rect)
+ c.restore()
 }
 // Interpolated hand positions, independent of render rate and lottery RNG.
 function drift(t,seed){

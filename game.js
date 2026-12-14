@@ -187,8 +187,20 @@ function descent(t){
  while(active>3&&breakTime(active-1,race.length)<=t)active--
  const blast=closeBlast(t,active)
  if(blast)impactKick(blast.age,blast.power,blast.x<320?1:-1)
- skyRun(t,cam)
  let pack=formation(t,active,cam).filter(a=>abs(a.x-320)<325+50*a.s&&a.y>24-50*a.s&&a.y<365+215*a.s)
+ const blur=backgroundRadius(t,cam)
+ const main=c
+ // Only route the background to the native pixel grid if the subject will be drawn.
+ if(blur>=1.35&&pack.some(a=>a.id===cam.subject)){
+  const m=main.getTransform()
+  c=defocused
+  c.save()
+  c.resetTransform()
+  c.clearRect(0,0,640,360)
+  c.setTransform(m.a/renderScale,m.b/renderScale,m.c/renderScale,m.d/renderScale,m.e/renderScale,m.f/renderScale)
+  c.imageSmoothingEnabled=true
+ }
+ skyRun(t,cam)
  const featured=a=>a.id===cam.subject?2:cam.cut?.ids.includes(a.id)?1:0
  pack.sort((a,b)=>featured(a)-featured(b)||a.y-b.y)
  const {flashes,visible}=wrecks(t,active,cam)
@@ -213,8 +225,9 @@ function descent(t){
   crossfire(t,cam,true)
  }
  if(a.id===cam.subject){
-  soften(backgroundRadius(t,cam))
-  subjectPass(subjectRadius(t,cam,focus),()=>drawHull(a))
+  if(c!==main){c.restore();c=main}
+  soften(blur)
+  subjectPass(subjectRadius(t,cam,focus),a,()=>drawHull(a))
  }else drawHull(a)
  }
  function drawHull(a){
