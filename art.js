@@ -52,7 +52,28 @@ for(let k=0;fleet.length<200;k++){
  const hex=[5,3,1].map(j=>Math.round(v*(1-s*max(0,min(1,(j+h)%6,4-(j+h)%6)))).toString(16).padStart(2,'0')).join('')
  if(!fleet.includes('#'+hex))fleet.push('#'+hex)
 }
-function pod(x,y,s,angle,t,i,trail=1,heat=0,damage=0,seed=i,portrait=false){
+// Sample the shutter in hull space, leaving the lit leading edge readable.
+function shutter(cel,w,h,dx,dy){
+ const distance=Math.hypot(dx,dy)
+ if(distance<.45||calm.matches){
+  c.drawImage(cel,-w/2,-h/2,w,h)
+  return
+ }
+ const opacity=c.globalAlpha,sharp=c.imageSmoothingEnabled
+ const samples=min(18,Math.ceil(distance*1.25))
+ const weight=.68+min(.6,distance*.055)
+ c.imageSmoothingEnabled=true
+ for(let j=samples;j>0;j--){
+  const u=j/(samples+.5)
+  c.globalAlpha=opacity*weight*(1-u*.89)/samples
+  c.drawImage(cel,-w/2-dx*u,-h/2-dy*u,w,h)
+ }
+ c.imageSmoothingEnabled=sharp
+ c.globalAlpha=opacity*(1-min(.22,distance*.019))
+ c.drawImage(cel,-w/2,-h/2,w,h)
+ c.globalAlpha=opacity
+}
+function pod(x,y,s,angle,t,i,trail=1,heat=0,damage=0,seed=i,portrait=false,motion=null){
  const h=72*s,phase=floor(t*30)+seed*13
  const len=(h*2.45+14)*trail,wide=max(5,h*(.46+.32*trail))
  const detail=smooth((h-13)/38)
@@ -88,16 +109,17 @@ function pod(x,y,s,angle,t,i,trail=1,heat=0,damage=0,seed=i,portrait=false){
  const wave=heat>.15&&h>19&&!portrait&&!calm.matches?fx.wave[floor(waveTime*37)]:null
  if(h<27)c.imageSmoothingEnabled=true
  const near=smooth((h-10)/5)
+ const dx=motion?.x??0,dy=motion?.y??min(14,h*(portrait?.057:.125))
  if(near<1){
   const v=max(5,h)
   c.globalAlpha=alpha*(1-near)
-  c.drawImage(fx.scouts[i],-v*19/44,-v/2,v*19/22,v)
+  shutter(fx.scouts[i],v*19/22,v,dx,dy)
  }
  c.globalAlpha=alpha*near
  if(near>0){
   const stage=damage>.69?2:damage>.22?1:0
   const cel=portrait?fx.hero:angles[i][stage*5+2+Math.round(max(-2,min(2,angle*13)))]
-  c.drawImage(cel,-31*s,-36*s,62*s,h)
+  shutter(cel,62*s,h,dx,dy)
   if(h>35&&!portrait){
    c.save();c.scale(s,s)
    const mark=['#caedff','#ffe698','#88fff2','#ffbedc','#fff7b4','#c5e7ff'][i%6]

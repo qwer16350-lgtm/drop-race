@@ -169,6 +169,7 @@ function intro(t){
 function descent(t){
  let cam=camera(t)
  const focus=focalPlane(t,cam)
+ const earlier=max(10,t-1/48),previousCam=camera(earlier)
  c.save()
  // Lens breathing belongs to the filmed view, including its label anchors.
  if(focus){
@@ -235,7 +236,14 @@ function descent(t){
   c.drawImage(fx.puffs[floor(t*18+a.id)%36],a.x-25*a.s,a.y-100*a.s,50*a.s,75*a.s)
   c.restore()
  }
- pod(a.x,a.y,a.s,a.bank+damage*sin(t*36)*.24,t,a.color,wake,heat,damage,a.id)
+ const angle=a.bank+damage*sin(t*36)*.24
+ const past=position(a,earlier,previousCam)
+ const vx=a.x-past.x,vy=a.y-past.y
+ const fall=a.s*(6+7*a.boost+3*heat)*(1-.7*stumble)
+ const dx=vx*cos(angle)+vy*sin(angle)
+ const dy=fall+vy*cos(angle)-vx*sin(angle)
+ const shutterScale=min(1,(1+min(16,14*a.s))/max(.01,Math.hypot(dx,dy)))*(a.id===cam.subject?.62:1)
+ pod(a.x,a.y,a.s,angle,t,a.color,wake,heat,damage,a.id,false,{x:dx*shutterScale,y:dy*shutterScale})
  hullLight(a,t,heat,until,damage,cam,lights)
  heatFX(a,t,heat,until,damage)
  }

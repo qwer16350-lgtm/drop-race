@@ -208,11 +208,12 @@ function finish(t){
    const y=197+1340*u+720*u*u
    glow(x,246,110,'#ff782b'+Math.round(204*smooth((u+.34)/.34)).toString(16).padStart(2,'0'))
    if(u>-.24)glow(x,y+48,86,'#ff962175')
-   pod(x,y,1.83,0,t,color,1,.22)
+   pod(x,y,1.83,0,t,color,1,.22,0,color,false,{x:0,y:(1340+1440*u)/55})
    return
   }
   const y=196+9*Math.exp(-u*15)*sin(u*34)
   const open=smooth((u-1.08)/.64)
+  floorShade(x,y+65,63,12,.85)
   c.drawImage(hangar[color][Math.round(8*open)],x-57,Math.round(y-66),114,132)
   const shell=hangar[color][Math.round(8*open)]
   rim(shell,x-57,Math.round(y-66),114,132,0,1,fireLight,.8*(1-smooth(u/.95)))
@@ -228,10 +229,7 @@ function finish(t){
   }
   if(open===1){
    const walk=sat((u-1.72)/1.06),feet=240+floor(57*walk)
-   c.save();c.globalAlpha=.47*walk
-   poly('#060611',[x-17,feet-4,x+16,feet-4,x+25,feet+26,x-22,feet+26])
-   c.restore()
-   shadow(x,feet-1,31,5)
+   marineShadow(x,feet,walk)
    c.save();c.translate(x,feet);c.scale(1+walk*.24,1+walk*.24)
    soldier(0,0,true,color,walk)
    const size=.74+.26*walk

@@ -69,3 +69,56 @@ function shadow(x,y,w,h){
  c.fillStyle='#040611cf'
  c.beginPath();c.ellipse(x,y,w,h,0,0,2*PI);c.fill()
 }
+
+// Contact occlusion and the shadow projected from the lit hatch.
+const contactMask=layer(128,32)
+contactMask.scale(1,.25)
+const densityRamp=contactMask.createRadialGradient(64,64,0,64,64,64)
+densityRamp.addColorStop(0,'#020214')
+densityRamp.addColorStop(.47,'#030412c9')
+densityRamp.addColorStop(1,'#06041300')
+box(0,0,128,128,densityRamp,contactMask)
+function floorShade(x,y,w,h,strength){
+ c.save()
+ c.globalAlpha*=strength
+ c.drawImage(contactMask.canvas,x-w,y-h,w*2,h*2)
+ c.restore()
+}
+const shadowSteps=[]
+function shadowStep(step){
+ const b=layer(80,88),soft=layer(80,88)
+ b.drawImage(troops[0][step],8,8)
+ b.globalCompositeOperation='source-in'
+ const fade=b.createLinearGradient(0,8,0,80)
+ fade.addColorStop(0,'#05051b52')
+ fade.addColorStop(.52,'#060515ba')
+ fade.addColorStop(1,'#02030ef0')
+ box(0,0,80,88,fade,b)
+ soft.filter='blur(1.65px)'
+ soft.drawImage(b.canvas,0,0)
+ soft.filter='none'
+ soft.globalAlpha=.53
+ soft.drawImage(b.canvas,0,0)
+ return soft.canvas
+}
+function marineShadow(x,y,walk){
+ const step=floor(walk*8)%4
+ const size=(1+.24*walk)*(.74+.26*walk)
+ const cast=shadowSteps[step]??=shadowStep(step)
+ c.save()
+ c.translate(x,y-1)
+ c.scale(size,size)
+ c.save()
+ c.imageSmoothingEnabled=true
+ c.globalAlpha=.76+.18*walk
+ // A flipped silhouette fans out from the two boots along the deck.
+ c.transform(1,0,(320-x)/900,-.26-.09*walk,0,0)
+ c.drawImage(cast,-40,-78)
+ c.restore()
+ floorShade(0,0,30,5,.53)
+ for(const side of [-1,1]){
+  const lifted=step===(side===1?1:3)
+  floorShade(side*13,lifted?-4:0,lifted?12:10,lifted?4:2.9,lifted?.39:1)
+ }
+ c.restore()
+}
